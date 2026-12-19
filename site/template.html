@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>New England Indy snow report</title>
-<meta name="claude:search" content="A daily snow report for the New England ski areas on the Indy Pass, compiled into one sortable table. Shows new snow in the last 24 hours and 7 days, base and summit depth, surface, and lifts and trails open for each resort, with filters by state. Looks like a ski-area conditions board under a blue mountain banner.">
+<meta name="claude:search" content="A daily snow report for the New England ski areas on the Indy Pass, compiled into one sortable table. Shows new snow in the last 24 hours and 7 days, base and summit depth, and lifts and trails open for each resort, with filters by state. Looks like a ski-area conditions board under a blue mountain banner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -134,7 +134,6 @@ const cols = [
   {key: 'new_snow_24h_in', label: 'New 24h', num: true},
   {key: 'snow_7d_in', label: 'Last 7 days', num: true},
   {key: 'depth', label: 'Depth', num: true, get: r => r.base_in ?? r.mid_in ?? r.summit_in},
-  {key: 'surface', label: 'Surface', get: r => r.surface?.toLowerCase()},
   {key: 'lifts', label: 'Lifts open', num: true, get: r => r.lifts_open},
   {key: 'trails', label: 'Trails open', num: true, get: r => r.trails_open},
   {key: 'report_date', label: 'Updated', num: true, get: r => r.report_date ? -daysOld(r.report_date) : null}
@@ -177,7 +176,6 @@ const rowHtml = r => {
     <td class="n${r.new_snow_24h_in > 0 ? ' fresh' : ''}">${esc(inch(r.new_snow_24h_in))}</td>
     <td class="n">${s7 == null ? '' : `<span class="bar"><i style="width:${Math.round(56 * s7 / max7)}px"></i>${esc(inch(s7))}</span>`}</td>
     <td class="n">${esc(depthText(r))}</td>
-    <td>${esc(r.surface)}</td>
     <td class="n">${esc(ofText(r.lifts_open, r.lifts_total))}</td>
     <td class="n">${esc(ofText(r.trails_open, r.trails_total))}</td>
     <td class="n${old ? ' old' : ''}">${reported ? esc(dayLabel(r.report_date)) : ''}</td>
@@ -256,7 +254,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 addEventListener('claude:export', e => e.detail.setRows('#list', visible().map(r => ({
   'Resort': r.resort, 'State': r.state, 'Status': statusText(r.status),
   'New 24h (in)': r.new_snow_24h_in ?? '', 'Last 7 days (in)': r.snow_7d_in ?? '',
-  'Depth': depthText(r), 'Surface': r.surface ?? '', 'Lifts open': ofText(r.lifts_open, r.lifts_total),
+  'Depth': depthText(r), 'Lifts open': ofText(r.lifts_open, r.lifts_total),
   'Trails open': ofText(r.trails_open, r.trails_total), 'Updated': dayLabel(r.report_date),
   'Comment': r.reporter_comment ?? '', 'Report link': r.report_url,
   'Trail map': r.trail_map_url ?? '', 'Forecast': forecastUrl(r)
