@@ -63,10 +63,6 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .bar{display:flex;align-items:center;gap:8px}
 .bar i{display:block;height:8px;border-radius:4px;background:var(--bar);min-width:2px}
 .old{color:var(--muted)}
-#live section{margin-top:36px}
-#live h2{font:700 clamp(24px,3vw,32px)/1.1 "Barlow Condensed",Barlow,sans-serif;margin:0 0 6px}
-#live p{margin:0 0 14px;color:var(--muted)}
-#live iframe{display:block;width:100%;height:640px;border:1px solid var(--rule);border-radius:8px;background:#fff}
 .old::after{content:" · old";color:var(--accent);font-size:13px}
 tr.dim td{color:var(--muted)}
 footer{border-top:1px solid var(--rule);padding-top:20px;margin-top:28px;color:var(--muted);font-size:15px;max-width:75ch}
@@ -104,10 +100,9 @@ footer p{margin:0 0 10px}
         <tbody id="rows"></tbody>
       </table>
     </div>
-    <div id="live"></div>
     <footer>
       <p id="compiled"></p>
-      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. Middlebury Snowbowl isn't on OnTheSnow, so its own live conditions widget is shown below the table. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Resort names link to each resort's own conditions page. Trail maps are mostly the copies on Indy Pass's resort pages. Forecasts are National Weather Service point forecasts at each resort's base area.</p>
+      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Resort names link to each resort's own conditions page. Trail maps are mostly the copies on Indy Pass's resort pages. Forecasts are National Weather Service point forecasts at each resort's base area.</p>
       <p>"No report" means OnTheSnow doesn't carry that resort, so check its own page. "Old" marks a report three or more days older than this compilation. Depths are base to summit, in inches.</p>
     </footer>
   </div>
@@ -129,10 +124,9 @@ const compiledDay = ymd(data.compiled);
 const daysOld = s => s ? Math.round((compiledDay - ymd(s)) / 864e5) : null;
 const dayLabel = s => { const n = daysOld(s); if (n == null) return ''; if (n === 0) return 'Today'; if (n === 1) return 'Yesterday'; return ymd(s).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
 
-const rank = {'Open': 0, 'Temporarily Closed': 1, 'Closed': 2, 'Live widget': 3, 'No report': 4, 'Parse error': 5, 'Fetch error': 5};
-const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const rank = {'Open': 0, 'Temporarily Closed': 1, 'Closed': 2, 'No report': 3, 'Parse error': 4, 'Fetch error': 4};
 const statusClass = s => ({'Open': 's-open', 'Temporarily Closed': 's-temp', 'Closed': 's-closed'}[s] || 's-none');
-const statusText = s => ({'Temporarily Closed': 'Temporarily closed', 'Live widget': 'See live report'}[s] || s);
+const statusText = s => s === 'Temporarily Closed' ? 'Temporarily closed' : s;
 
 const cols = [
   {key: 'resort', label: 'Resort', get: r => r.resort.toLowerCase()},
@@ -168,19 +162,18 @@ const linksHtml = r => {
 };
 
 const rowHtml = r => {
-  const reported = !['No report', 'Live widget', 'Parse error', 'Fetch error'].includes(r.status);
+  const reported = !['No report', 'Parse error', 'Fetch error'].includes(r.status);
   let note = '';
   if (r.status === 'Open' && r.hours) note = r.hours;
   else if (r.projected_open) note = 'Expected to open ' + r.projected_open;
   else if (r.status === 'No report') note = 'Not on OnTheSnow. See resort page';
-  else if (r.status === 'Live widget') note = `<a href="#live-${slug(r.resort)}">Live widget below</a>`;
   else if (r.status.endsWith('error')) note = 'Could not read report';
   const comment = r.reporter_comment ? `<span class="note">\u201C${esc(r.reporter_comment)}\u201D</span>` : '';
   const old = reported && daysOld(r.report_date) >= 3;
   const s7 = r.snow_7d_in;
   return `<tr class="${r.status === 'Open' ? '' : 'dim'}">
     <td class="name"><a href="${esc(r.report_url)}">${esc(r.resort)}</a><span class="st">${esc(r.state)}</span>${linksHtml(r)}${comment}</td>
-    <td class="${statusClass(r.status)}"><span class="dot"></span>${esc(statusText(r.status))}${note ? `<span class="note">${r.status === 'Live widget' ? note : esc(note)}</span>` : ''}</td>
+    <td class="${statusClass(r.status)}"><span class="dot"></span>${esc(statusText(r.status))}${note ? `<span class="note">${esc(note)}</span>` : ''}</td>
     <td class="n${r.new_snow_24h_in > 0 ? ' fresh' : ''}">${esc(inch(r.new_snow_24h_in))}</td>
     <td class="n">${s7 == null ? '' : `<span class="bar"><i style="width:${Math.round(56 * s7 / max7)}px"></i>${esc(inch(s7))}</span>`}</td>
     <td class="n">${esc(depthText(r))}</td>
@@ -239,13 +232,6 @@ const figs = [
   deepest && [inch(deepest.base_in), 'deepest base, ' + deepest.resort],
   mostTrails && [mostTrails.trails_open + ' trails', 'most terrain open, ' + mostTrails.resort]
 ].filter(Boolean);
-// Resorts without a scraped report but with an embeddable widget from the resort itself.
-document.getElementById('live').innerHTML = resorts.filter(r => r.embed_url && /^https:\/\//.test(r.embed_url)).map(r => `
-  <section id="live-${slug(r.resort)}">
-    <h2>${esc(r.resort)} live report</h2>
-    <p>From the resort's own conditions widget. Not included in the table's numbers.</p>
-    <iframe src="${esc(r.embed_url)}" title="${esc(r.resort)} live conditions" loading="lazy"></iframe>
-  </section>`).join('');
 document.getElementById('figs').innerHTML = figs.map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('');
 
 document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.st = b.dataset.st; save(); draw(); } });

@@ -14,12 +14,10 @@
 #   - 26 resorts: their OnTheSnow "skireport" page. OnTheSnow has no public API,
 #     so the script reads the page text and pulls fields out with regular
 #     expressions.
-#   - Middlebury Snowbowl (not on OnTheSnow): no scraping. The page embeds the
-#     resort's own live conditions widget (embed_url column of resorts.csv).
-#     OpenSnow carries Middlebury, but its terms explicitly forbid scraping.
-#   - 4 small resorts (Granite Gorge, McIntyre, Veterans Memorial, Big Rock) are
-#     on neither site. They stay in the table with status "No report" and a
-#     link to the resort's own page. (Decided not worth custom scrapers.)
+#   - 5 resorts aren't on OnTheSnow (Middlebury Snowbowl, Granite Gorge,
+#     McIntyre, Veterans Memorial, Big Rock). They stay in the table with status
+#     "No report" and a link to the resort's own page. (OpenSnow carries
+#     Middlebury, but its terms explicitly forbid scraping.)
 # The `source` column of resorts.csv picks the parser for each resort.
 # If a site changes its page wording, fields come back NA. The script prints a
 # per-field count of missing values and names any resort it couldn't read, so
@@ -191,7 +189,6 @@ snow_report <- resorts |>
   mutate(
     # Never drop a resort: label why a row has no data instead.
     status = case_when(
-      is.na(source) & !is.na(embed_url) ~ "Live widget",
       is.na(source) ~ "No report",
       is.na(status) ~ "Parse error",
       TRUE          ~ status

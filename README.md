@@ -4,7 +4,7 @@ Compiles the current snow report for the 31 New England alpine resorts on the In
 
 - **Site:** https://mello.github.io/indy_report/ (search engines are asked not to index it)
 - **Updates:** every morning at 7:30 am Eastern (8:30 during daylight time), from a GitHub Action. To refresh now, go to Actions → "Update snow report" → Run workflow.
-- **Data:** each resort's [OnTheSnow](https://www.onthesnow.com) ski report page, as posted by the resort. Middlebury Snowbowl isn't on OnTheSnow, so the page embeds the resort's own live conditions widget instead.
+- **Data:** each resort's [OnTheSnow](https://www.onthesnow.com) ski report page, as posted by the resort.
 
 ## How it works
 
@@ -33,14 +33,13 @@ Check the console summary (or the Action's log). A "Parse error" or "Fetch error
 
 ## Files
 
-- `data/resorts.csv`: the resort list, built from indyskipass.com/our-resorts in Dec 2026. Columns: name, state, `source` (`onthesnow` or blank), OnTheSnow path, the resort's own conditions page, an optional embeddable widget URL, a trail map link, and coordinates (from the Indy Pass listing; used for the National Weather Service forecast link). Most trail map links point to the image on the resort's Indy Pass page, so they can break when Indy uploads a new map. Edit this file when the Indy Pass roster changes.
+- `data/resorts.csv`: the resort list, built from indyskipass.com/our-resorts in Dec 2026. Columns: name, state, `source` (`onthesnow` or blank), OnTheSnow path, the resort's own conditions page, a trail map link, and coordinates (from the Indy Pass listing; used for the National Weather Service forecast link). Most trail map links point to the image on the resort's Indy Pass page, so they can break when Indy uploads a new map. Edit this file when the Indy Pass roster changes.
 - `site/template.html`: the page design. The script replaces `__SNOW_DATA__` with the JSON data.
 - `site/robots.txt`: asks search engines to stay out.
 
 ## Known gaps
 
-- Granite Gorge, McIntyre, Veterans Memorial and Big Rock aren't on OnTheSnow. They appear as "No report" with a link to their own page. They weren't worth custom scrapers.
-- Middlebury's widget is shown live but isn't in the table's numbers or history. OpenSnow carries Middlebury, but its terms forbid scraping, so it isn't used.
+- Middlebury Snowbowl, Granite Gorge, McIntyre, Veterans Memorial and Big Rock aren't on OnTheSnow. They appear as "No report" with a link to their own page. OpenSnow carries Middlebury, but its terms forbid scraping, so it isn't used. The others weren't worth custom scrapers.
 - Catamount is filed under New York on OnTheSnow but is listed as MA here, matching Indy Pass.
 - The numbers are whatever each resort last posted. The "Updated" column shows each report's date, and reports three or more days old are flagged.
 - Cross-country centers (about 15 in New England) are excluded.
