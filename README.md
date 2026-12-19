@@ -33,7 +33,8 @@ Check the console summary (or the Action's log). A "Parse error" or "Fetch error
 
 ## Files
 
-- `data/resorts.csv`: the resort list, built from indyskipass.com/our-resorts in Dec 2026. Columns: name, state, `source` (`onthesnow` or blank), OnTheSnow path, the resort's own conditions page, a trail map link, and coordinates (from the Indy Pass listing; used for the National Weather Service forecast link). Most trail map links point to the image on the resort's Indy Pass page, so they can break when Indy uploads a new map. Edit this file when the Indy Pass roster changes.
+- `data/resorts.csv`: the resort list, built from indyskipass.com/our-resorts in Dec 2026. Columns: name, state, `source` (`onthesnow` or blank), OnTheSnow path, the resort's own conditions page, a trail map link, coordinates (from the Indy Pass listing; used for the National Weather Service forecast link), and `nws_grid`, the NWS forecast grid cell containing those coordinates. Most trail map links point to the image on the resort's Indy Pass page, so they can break when Indy uploads a new map. Edit this file when the Indy Pass roster changes, then run `Rscript scripts/lookup_nws_grids.R` to fill in `nws_grid` for new resorts.
+- `scripts/lookup_nws_grids.R`: one-time helper that looks up each resort's NWS grid cell (`api.weather.gov/points`) and writes the `nws_grid` column.
 - `site/template.html`: the page design. The script replaces `__SNOW_DATA__` with the JSON data.
 - `site/robots.txt`: asks search engines to stay out.
 - `site/favicon.svg`, `site/apple-touch-icon.png`: the mountain icon for browser tabs and phone home screens (drawn for this project).
