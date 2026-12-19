@@ -107,7 +107,7 @@ footer p{margin:0 0 10px}
     <footer>
       <p id="compiled"></p>
       <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Trail maps are mostly the copies on Indy Pass's resort pages. Forecasts are National Weather Service point forecasts at each resort's base area.</p>
-      <p>Depths are in inches, base to summit unless labelled. Opening dates are the resorts' own projections. "No online report" means OnTheSnow doesn't carry that resort, so check its own page.</p>
+      <p>Depths are in inches at the base, with the summit figure below when it's higher. Opening dates are the resorts' own projections. "No online report" means OnTheSnow doesn't carry that resort, so check its own page.</p>
     </footer>
   </div>
 </main>
@@ -143,9 +143,10 @@ const projectedDate = md => {
 
 // ---- Per-resort display values.
 const closeTime = h => { const m = /to (\d+)(?::(\d+))?\s*(AM|PM)/i.exec(h || ''); return m ? `till ${m[1]}${m[2] && m[2] !== '00' ? ':' + m[2] : ''} ${m[3].toLowerCase()}` : ''; };
+// Base depth leads (lower, and more comparable across resorts); a higher summit figure is small print.
+// Short label ("top") so it fits under the number in a third of a phone-width card.
 const depth = r => {
-  if (r.base_in != null && r.summit_in != null && r.base_in !== r.summit_in) return [r.base_in + '\u2013' + inch(r.summit_in), 'base\u2013summit'];
-  if (r.base_in != null) return [inch(r.base_in), 'base'];
+  if (r.base_in != null) return [inch(r.base_in), r.summit_in > r.base_in ? `base \u00b7 ${inch(r.summit_in)} top` : 'base'];
   if (r.mid_in != null) return [inch(r.mid_in), 'mid-mountain'];
   if (r.summit_in != null) return [inch(r.summit_in), 'summit'];
   return ['\u2013', 'depth'];
