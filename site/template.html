@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>New England Indy snow report</title>
-<meta name="claude:search" content="A daily snow report for the New England ski areas on the Indy Pass, compiled into one sortable table. Shows new snow in the last 24 hours and 7 days, base and summit depth, and lifts and trails open for each resort, with filters by state. Looks like a ski-area conditions board under a blue mountain banner.">
+<meta name="claude:search" content="A daily snow report for the New England ski areas on the Indy Pass, compiled into one sortable table. Shows new snow in the last 24 hours and 7 days, base and summit depth, and lifts and trails open for each resort, with a search box and filters by state. Looks like a ski-area conditions board under a blue mountain banner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -33,6 +33,10 @@ h1{font:700 clamp(32px,5.2vw,52px)/1.05 "Barlow Condensed",Barlow,sans-serif;mar
 .ridge .cap{fill:#fff;opacity:.9}.ridge .ground{fill:var(--bg)}
 main{padding-bottom:48px}
 .controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:4px 0 18px}
+#q{font:16px Barlow,sans-serif;min-height:44px;width:min(100%,240px);padding:0 16px;border:1px solid var(--rule);border-radius:22px;background:var(--bg);color:var(--ink)}
+#q::placeholder{color:var(--muted)}
+#q:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.empty td{color:var(--muted);text-align:center;padding:28px 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{font:600 16px Barlow,sans-serif;min-height:44px;min-width:52px;padding:0 16px;border-radius:22px;border:1px solid var(--rule);background:var(--chip);color:var(--ink);cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
@@ -90,6 +94,7 @@ footer p{margin:0 0 10px}
 <main class="band">
   <div class="wrap">
     <div class="controls">
+      <input type="search" id="q" placeholder="Search resorts" aria-label="Search resorts" autocomplete="off" spellcheck="false">
       <div class="chips" id="chips" role="group" aria-label="Filter by state"></div>
       <label class="tog"><input type="checkbox" id="openOnly"> Open only</label>
       <span class="count" id="count"></span>
@@ -139,7 +144,9 @@ const cols = [
   {key: 'report_date', label: 'Updated', num: true, get: r => r.report_date ? -daysOld(r.report_date) : null}
 ];
 
-let state = {st: 'All', open: false, sort: 'status', dir: 1};
+let state = {st: 'All', open: false, sort: 'status', dir: 1, q: ''};
+// Compare names without case or punctuation, so "smuggs" finds Smugglers' Notch and "mt abram" finds Mt. Abram.
+const squash = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const max7 = Math.max(1, ...resorts.map(r => r.snow_7d_in ?? 0));
 
@@ -186,7 +193,8 @@ const visible = () => {
   const col = cols.find(c => c.key === state.sort);
   const get = col.get || (r => r[col.key]);
   return resorts
-    .filter(r => (state.st === 'All' || r.state === state.st) && (!state.open || r.status === 'Open'))
+    .filter(r => (state.st === 'All' || r.state === state.st) && (!state.open || r.status === 'Open')
+      && (!state.q || squash(r.resort).includes(squash(state.q))))
     .sort((a, b) => {
       const x = get(a), y = get(b);
       if (x == null && y == null) return a.resort.localeCompare(b.resort);
@@ -202,7 +210,8 @@ const draw = () => {
   document.getElementById('chips').innerHTML = states.map(s => `<button type="button" data-st="${s}" aria-pressed="${state.st === s}">${s}</button>`).join('');
   document.getElementById('heads').innerHTML = cols.map(c => `<th scope="col"><button type="button" data-k="${c.key}"${state.sort === c.key ? ` aria-sort="${state.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c.label}${state.sort === c.key ? (state.dir > 0 ? ' \u2191' : ' \u2193') : ''}</button></th>`).join('');
   const rows = visible();
-  document.getElementById('rows').innerHTML = rows.map(rowHtml).join('');
+  document.getElementById('rows').innerHTML = rows.length ? rows.map(rowHtml).join('')
+    : `<tr class="empty"><td colspan="${cols.length}">No resorts match. Try a different search or filter.</td></tr>`;
   document.getElementById('openOnly').checked = state.open;
   document.getElementById('count').textContent = `${rows.length} of ${total} resorts`;
   window.claude?.hot?.snapshot?.(() => state);
@@ -240,13 +249,15 @@ document.getElementById('heads').addEventListener('click', e => {
   else { state.sort = col.key; state.dir = col.num ? -1 : 1; }   // numbers start biggest-first
   save(); draw();
 });
+document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; draw(); });
 document.getElementById('openOnly').addEventListener('change', e => { state.open = e.target.checked; save(); draw(); });
 
-const save = () => { try { localStorage.setItem('indySnowView', JSON.stringify(state)); } catch (e) {} };
+const save = () => { try { const {q, ...kept} = state; localStorage.setItem('indySnowView', JSON.stringify(kept)); } catch (e) {} };
 const start = saved => {
   try { Object.assign(state, JSON.parse(localStorage.getItem('indySnowView') || '{}')); } catch (e) {}
   if (saved && saved.sort) Object.assign(state, saved);
-  if (!cols.some(c => c.key === state.sort)) state.sort = 'status';
+  if (!cols.some(c => c.key === state.sort)) state.sort = 'status';   // e.g. a saved sort on the removed Surface column
+  document.getElementById('q').value = state.q || '';
   draw();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
