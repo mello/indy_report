@@ -4,3 +4,6 @@ site/index.html
 .Rhistory
 .RData
 .Rproj.user/
+
+# Personal notes (design history, decisions); not published.
+notes/
