@@ -7,7 +7,7 @@
 <title>Indy snow report</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="claude:search" content="A daily snow report for the New England ski areas on the Indy Pass, shown as one card per open resort. Each card has new snow in the last 24 hours and 7 days, depth, share of trails open, lifts, and trail map and forecast links; closed resorts are grouped by opening date. Search, state filters and a sort menu sit in a dark header; the cards stack on a phone and form a grid on a computer.">
+<meta name="claude:search" content="A daily snow report for the New England ski areas on the Indy Pass, shown as one card per open resort. Each card has new snow in the last 24 hours and 7 days, depth, share of trails open, lifts, a live National Weather Service snowfall forecast (by 7am tomorrow and next 72 hours, also offered as sorts), and trail map and forecast links; closed resorts are grouped by opening date. Search, state filters and a sort menu sit in a dark header; the cards stack on a phone and form a grid on a computer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600;700&family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
@@ -63,6 +63,8 @@ h2{margin:0 0 12px;font:700 22px/1.2 "Archivo Narrow",Archivo,sans-serif}
 .bar i{display:block;height:8px;background:var(--blue)}
 .terrain{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-top:4px}
 .quote{margin:0;font-size:13px;color:var(--muted)}
+.storm{margin:0;font-size:14px;color:var(--muted)}
+.storm b{color:var(--ink);font-weight:600}
 .cf{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;font-size:13px;border-top:1px solid var(--rule);padding-top:4px}
 .cf a{padding-block:6px}
 .cf .upd{margin-left:auto;color:var(--muted)}
@@ -92,11 +94,17 @@ footer p{margin:0 0 10px}
       <div class="chips" id="chips" role="group" aria-label="Filter by state"></div>
       <div class="sort"><label for="sort">Sort</label>
         <select id="sort">
-          <option value="terrain">Most terrain open</option>
-          <option value="new24">Most new snow (24h)</option>
-          <option value="week">Most snow (7 days)</option>
-          <option value="depth">Deepest base</option>
-          <option value="name">Name, A to Z</option>
+          <optgroup label="Today's report">
+            <option value="terrain">Most terrain open</option>
+            <option value="new24">Most new snow (24h)</option>
+            <option value="week">Most snow (7 days)</option>
+            <option value="depth">Deepest base</option>
+            <option value="name">Name, A to Z</option>
+          </optgroup>
+          <optgroup label="Forecast">
+            <option value="by7am">Snow by 7am tomorrow</option>
+            <option value="next72">Snow in next 72 hours</option>
+          </optgroup>
         </select>
       </div>
     </div>
@@ -108,7 +116,8 @@ footer p{margin:0 0 10px}
     <div id="sections"></div>
     <footer>
       <p id="compiled"></p>
-      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Trail maps are mostly the copies on Indy Pass's resort pages. Forecasts are National Weather Service point forecasts at each resort's base area.</p>
+      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Trail maps are mostly the copies on Indy Pass's resort pages. Forecast links are National Weather Service point forecasts at each resort's base area.</p>
+      <p id="storm-source">Snowfall forecasts come from the National Weather Service, for the 2.5 km grid square around each resort's base area, and are fetched when you open this page. Summits can get noticeably more than the grid square, and valleys less. They're shown only for open and temporarily closed resorts.</p>
       <p>Depths are in inches at the base, with the summit figure below when it's higher. Opening dates are the resorts' own projections. "No online report" means OnTheSnow doesn't carry that resort, so check its own page.</p>
     </footer>
   </div>
@@ -158,6 +167,60 @@ const forecastUrl = r => r.latitude && r.longitude ? `https://forecast.weather.g
 const links = r => [['Trail map', safeUrl(r.trail_map_url)], ['Forecast', forecastUrl(r)], ['Resort report', safeUrl(r.report_url)]]
   .filter(([, u]) => u).map(([t, u]) => `<a href="${esc(u)}">${t}</a>`).join('');
 
+// ---- Snowfall forecast, fetched live from the National Weather Service when the page opens.
+// forecasts[resort] is {by7am, next72} in inches (unrounded), or {error: true}; missing while loading.
+const forecasts = {};
+let forecastsDone = false;
+const isForecastSort = () => state.sort === 'by7am' || state.sort === 'next72';
+// "Tomorrow" is by the calendar, in the viewer's own time zone.
+const tomorrow7am = (() => { const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(7, 0, 0, 0); return t; })();
+const tomorrowName = tomorrow7am.toLocaleDateString('en-US', {weekday: 'short'});
+// NWS gives each amount for a time block written like "2026-12-21T00:00:00+00:00/PT6H" (start / length).
+const blockTimes = validTime => {
+  const [start, length] = validTime.split('/');
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(length) || [];
+  const from = Date.parse(start);
+  return [from, from + (((+m[1] || 0) * 24 + (+m[2] || 0)) * 60 + (+m[3] || 0)) * 6e4];
+};
+// Inches of snow forecast between two times. A block that is only partly inside the window counts in
+// proportion to its overlap (assumes even snowfall within the block). In practice this only trims the
+// block under way right now: NWS winter blocks end at 7am and 1pm Eastern, so 7am tomorrow is a clean edge.
+const snowBetween = (values, from, to) => values.reduce((total, v) => {
+  const [a, b] = blockTimes(v.validTime);
+  const overlap = Math.max(0, Math.min(b, to) - Math.max(a, from));
+  return b > a ? total + (v.value || 0) * overlap / (b - a) : total;
+}, 0) / 25.4;   // NWS amounts are in millimeters
+
+const fetchForecast = async r => {
+  if (!/^[A-Z]{3}\/\d+,\d+$/.test(r.nws_grid || '')) throw new Error('no grid cell');
+  // api.weather.gov occasionally returns a one-off server error, so try twice.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(`https://api.weather.gov/gridpoints/${r.nws_grid}`, {signal: AbortSignal.timeout(20000)});
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const p = (await res.json()).properties;
+      const values = p.snowfallAmount.values, now = Date.now();
+      return {by7am: snowBetween(values, now, tomorrow7am.getTime()), next72: snowBetween(values, now, now + 72 * 36e5)};
+    } catch (e) { if (attempt === 2) throw e; }
+  }
+};
+const loadForecasts = async () => {
+  const cardResorts = resorts.filter(r => r.status === 'Open' || r.status === 'Temporarily Closed');
+  await Promise.all(cardResorts.map(r => fetchForecast(r)
+    .then(f => { forecasts[r.resort] = f; }, () => { forecasts[r.resort] = {error: true}; })));
+  forecastsDone = true;
+  draw();
+};
+const snowText = x => x < 0.05 ? '0\u2033' : x < 0.5 ? '<1\u2033' : Math.round(x) + '\u2033';
+// One line per card. Shown when snow is forecast; with a forecast sort chosen, shown on every card.
+const stormLine = r => {
+  const f = forecasts[r.resort];
+  if (!f) return isForecastSort() && !forecastsDone ? '<p class="storm">Forecast loading\u2026</p>' : '';
+  if (f.error) return isForecastSort() ? '<p class="storm">Forecast unavailable right now</p>' : '';
+  if (f.next72 < 0.5 && !isForecastSort()) return '';
+  return `<p class="storm">Forecast: <b>${snowText(f.by7am)}</b> by 7am ${esc(tomorrowName)} \u00b7 <b>${snowText(f.next72)}</b> next 72h</p>`;
+};
+
 const cardHtml = r => {
   const [dv, dl] = depth(r), pct = pctOpen(r);
   const stale = daysOld(r.report_date) >= 1;   // not updated today, so status may be out of date
@@ -175,6 +238,7 @@ const cardHtml = r => {
     </div>
     ${pct == null ? '' : `<div><div class="bar"><i style="width:${pct}%"></i></div>
       <div class="terrain"><span>${esc(r.trails_open)} of ${esc(r.trails_total)} trails \u00b7 ${pct}%</span><span>${r.lifts_total ? esc(`${r.lifts_open}/${r.lifts_total} lifts`) : ''}</span></div></div>`}
+    ${stormLine(r)}
     ${note}
     ${r.reporter_comment ? `<p class="quote">\u201C${esc(r.reporter_comment)}\u201D</p>` : ''}
     <div class="cf">${links(r)}<span class="upd${stale ? ' old' : ''}">${esc(updatedText(r.report_date))}</span></div>
@@ -184,7 +248,8 @@ const cardHtml = r => {
 // ---- View state: state filter and sort are remembered; the search text is not.
 const sorts = {
   terrain: r => r.trails_open, new24: r => r.new_snow_24h_in, week: r => r.snow_7d_in,
-  depth: r => r.base_in ?? r.mid_in ?? r.summit_in, name: null
+  depth: r => r.base_in ?? r.mid_in ?? r.summit_in, name: null,
+  by7am: r => forecasts[r.resort]?.by7am, next72: r => forecasts[r.resort]?.next72   // blank until loaded
 };
 let state = {st: 'All', sort: 'terrain', q: ''};
 const squash = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');   // "mt abram" matches "Mt. Abram"
@@ -265,6 +330,7 @@ const start = saved => {
   if (!['All', 'VT', 'NH', 'ME', 'MA', 'CT'].includes(state.st)) state.st = 'All';
   $('q').value = state.q || '';
   draw();
+  loadForecasts();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
@@ -274,6 +340,7 @@ addEventListener('claude:export', e => e.detail.setRows('#sections', resorts.fil
   'New 24h (in)': r.new_snow_24h_in ?? '', 'Last 7 days (in)': r.snow_7d_in ?? '', 'Depth': depth(r).join(' '),
   'Lifts open': r.lifts_total ? `${r.lifts_open}/${r.lifts_total}` : '', 'Trails open': r.trails_total ? `${r.trails_open}/${r.trails_total}` : '',
   'Expected to open': r.projected_open ?? '', 'Updated': updatedText(r.report_date),
+  'Forecast by 7am tomorrow (in)': forecasts[r.resort]?.by7am?.toFixed(1) ?? '', 'Forecast next 72h (in)': forecasts[r.resort]?.next72?.toFixed(1) ?? '',
   'Comment': r.reporter_comment ?? '', 'Report link': r.report_url ?? '', 'Trail map': r.trail_map_url ?? '', 'Forecast': forecastUrl(r)
 }))));
 }

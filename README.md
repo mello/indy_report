@@ -16,6 +16,8 @@ Compiles the current snow report for the 31 New England alpine resorts on the In
 
 The workflow is `.github/workflows/update.yml`. It runs the script, commits the CSV, and deploys `site/index.html` to GitHub Pages.
 
+**Snowfall forecasts** are not part of the daily run. The page fetches them live from the National Weather Service (`api.weather.gov/gridpoints/<nws_grid>`) each time someone opens it, for the resorts shown as cards. It sums the forecast snowfall up to 7am tomorrow and over the next 72 hours, and offers both as sorts. If NWS is unreachable, the rest of the page works as usual. Nothing from the forecasts is saved.
+
 ## Running locally
 
 Run from the project root (not from `scripts/`):
