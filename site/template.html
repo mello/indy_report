@@ -51,6 +51,8 @@ h2{margin:0 0 12px;font:700 22px/1.2 "Archivo Narrow",Archivo,sans-serif}
 .name{font-weight:600;font-size:18px;color:var(--ink)}
 .st{color:var(--muted);font-size:13px;font-weight:500;margin-left:4px}
 .hrs{font-size:13px;color:var(--muted);white-space:nowrap}
+.hrs.stale{color:var(--fresh);font-weight:600}
+.stale-note{margin:0;font-size:13px;color:var(--fresh)}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .nums b{display:block;font:700 30px/1 "Archivo Narrow",Archivo,sans-serif}
 .nums b.fresh{color:var(--fresh)}
@@ -128,6 +130,7 @@ const compiledDay = ymd(data.compiled);
 const dayDiff = d => Math.round((d - compiledDay) / 864e5);
 const shortDate = d => d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
 const daysOld = s => s ? -dayDiff(ymd(s)) : null;
+const asOf = s => { const n = daysOld(s); return 'as of ' + ymd(s).toLocaleDateString('en-US', n < 7 ? {weekday: 'short'} : {month: 'short', day: 'numeric'}); };
 const updatedText = s => { const n = daysOld(s); if (n == null) return ''; if (n === 0) return 'Updated today'; if (n === 1) return 'Updated yesterday'; return 'Updated ' + ymd(s).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
 // OnTheSnow's projected opening dates have no year ("Dec 26"): take the nearest such date to the compile day.
 const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
@@ -153,10 +156,15 @@ const links = r => [['Trail map', safeUrl(r.trail_map_url)], ['Forecast', foreca
   .filter(([, u]) => u).map(([t, u]) => `<a href="${esc(u)}">${t}</a>`).join('');
 
 const cardHtml = r => {
-  const [dv, dl] = depth(r), pct = pctOpen(r), old = daysOld(r.report_date) >= 3;
-  const right = r.status === 'Open' ? closeTime(r.hours) : 'Temporarily closed';
+  const [dv, dl] = depth(r), pct = pctOpen(r);
+  const stale = daysOld(r.report_date) >= 1;   // not updated today, so status may be out of date
+  const isOpen = r.status === 'Open';
+  const right = stale ? `${isOpen ? 'Open' : 'Closed'} ${asOf(r.report_date)}` : isOpen ? closeTime(r.hours) : 'Temporarily closed';
+  // For closed resorts a stale report is the likeliest to be wrong (weekday closures), so spell it out.
+  const report = safeUrl(r.report_url);
+  const note = stale && !isOpen ? `<p class="stale-note">Not updated today; it may be open. ${report ? `<a href="${esc(report)}">Check the resort</a>` : 'Check the resort.'}</p>` : '';
   return `<article class="card${r.status === 'Open' ? '' : ' dim'}">
-    <div class="ch"><div class="name">${esc(r.resort)}<span class="st">${esc(r.state)}</span></div><div class="hrs">${esc(right)}</div></div>
+    <div class="ch"><div class="name">${esc(r.resort)}<span class="st">${esc(r.state)}</span></div><div class="hrs${stale ? ' stale' : ''}">${esc(right)}</div></div>
     <div class="nums">
       <div><b class="${r.new_snow_24h_in > 0 ? 'fresh' : ''}">${esc(inch(r.new_snow_24h_in))}</b><span>new 24h</span></div>
       <div><b>${esc(inch(r.snow_7d_in))}</b><span>last 7 days</span></div>
@@ -164,8 +172,9 @@ const cardHtml = r => {
     </div>
     ${pct == null ? '' : `<div><div class="bar"><i style="width:${pct}%"></i></div>
       <div class="terrain"><span>${esc(r.trails_open)} of ${esc(r.trails_total)} trails \u00b7 ${pct}%</span><span>${r.lifts_total ? esc(`${r.lifts_open}/${r.lifts_total} lifts`) : ''}</span></div></div>`}
+    ${note}
     ${r.reporter_comment ? `<p class="quote">\u201C${esc(r.reporter_comment)}\u201D</p>` : ''}
-    <div class="cf">${links(r)}<span class="upd${old ? ' old' : ''}">${esc(updatedText(r.report_date))}</span></div>
+    <div class="cf">${links(r)}<span class="upd${stale ? ' old' : ''}">${esc(updatedText(r.report_date))}</span></div>
   </article>`;
 };
 
@@ -238,7 +247,7 @@ const lead = top24 && top24.new_snow_24h_in >= 3
 $('summary').innerHTML = `${openAll.length} of ${total} open. ${lead}`;
 const when = compiledAt.toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
 $('stamp').textContent = when;
-$('compiled').textContent = `Compiled ${when} from resort reports. Each card shows when that resort last updated its report; reports three or more days old are marked in orange.`;
+$('compiled').textContent = `Compiled ${when} from resort reports. Each card shows when that resort last updated its report; reports not updated today are marked in orange, since the resort's status may have changed.`;
 
 // ---- Events.
 const save = () => { try { const {q, ...kept} = state; localStorage.setItem('indySnowCards', JSON.stringify(kept)); } catch (e) {} };
