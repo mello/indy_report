@@ -33,7 +33,7 @@ Check the console summary (or the Action's log). A "Parse error" or "Fetch error
 
 ## Files
 
-- `data/resorts.csv`: the resort list, built from indyskipass.com/our-resorts in Dec 2026. Columns: name, state, `source` (`onthesnow` or blank), OnTheSnow path, the resort's own conditions page, and an optional embeddable widget URL. Edit it when the Indy Pass roster changes.
+- `data/resorts.csv`: the resort list, built from indyskipass.com/our-resorts in Dec 2026. Columns: name, state, `source` (`onthesnow` or blank), OnTheSnow path, the resort's own conditions page, an optional embeddable widget URL, a trail map link, and coordinates (from the Indy Pass listing; used for the National Weather Service forecast link). Most trail map links point to the image on the resort's Indy Pass page, so they can break when Indy uploads a new map. Edit this file when the Indy Pass roster changes.
 - `site/template.html`: the page design. The script replaces `__SNOW_DATA__` with the JSON data.
 - `site/robots.txt`: asks search engines to stay out.
 

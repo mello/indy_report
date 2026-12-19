@@ -51,6 +51,9 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .name a{font-weight:600;text-decoration:none;border-bottom:1px solid var(--rule)}
 .name a:hover{border-color:currentColor}
 .st{color:var(--muted);font-size:13px;margin-left:6px}
+.links{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;font-size:13px}
+.links a{color:var(--bar);text-decoration:none;padding-block:4px}
+.links a:hover{text-decoration:underline}
 .note{display:block;color:var(--muted);font-size:13px;margin-top:3px;max-width:42ch}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--rule)}
 .s-open .dot{background:var(--bar)}.s-open{font-weight:600}
@@ -104,7 +107,7 @@ footer p{margin:0 0 10px}
     <div id="live"></div>
     <footer>
       <p id="compiled"></p>
-      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. Middlebury Snowbowl isn't on OnTheSnow, so its own live conditions widget is shown below the table. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Resort names link to each resort's own conditions page.</p>
+      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. Middlebury Snowbowl isn't on OnTheSnow, so its own live conditions widget is shown below the table. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Resort names link to each resort's own conditions page. Trail maps are mostly the copies on Indy Pass's resort pages. Forecasts are National Weather Service point forecasts at each resort's base area.</p>
       <p>"No report" means OnTheSnow doesn't carry that resort, so check its own page. "Old" marks a report three or more days older than this compilation. Depths are base to summit, in inches.</p>
     </footer>
   </div>
@@ -155,6 +158,14 @@ const depthText = r => {
   return '';
 };
 const ofText = (a, b) => a == null ? '' : `${a} / ${b}`;
+// Only allow http(s) links from the data into href attributes.
+const safeUrl = u => /^https?:\/\//.test(u || '') ? u : '';
+// National Weather Service point forecast at the resort's (base-area) coordinates.
+const forecastUrl = r => r.latitude && r.longitude ? `https://forecast.weather.gov/MapClick.php?lat=${encodeURIComponent(r.latitude)}&lon=${encodeURIComponent(r.longitude)}` : '';
+const linksHtml = r => {
+  const links = [['Trail map', safeUrl(r.trail_map_url)], ['Forecast', forecastUrl(r)]].filter(([, u]) => u);
+  return links.length ? `<span class="links">${links.map(([t, u]) => `<a href="${esc(u)}">${t}</a>`).join('')}</span>` : '';
+};
 
 const rowHtml = r => {
   const reported = !['No report', 'Live widget', 'Parse error', 'Fetch error'].includes(r.status);
@@ -168,7 +179,7 @@ const rowHtml = r => {
   const old = reported && daysOld(r.report_date) >= 3;
   const s7 = r.snow_7d_in;
   return `<tr class="${r.status === 'Open' ? '' : 'dim'}">
-    <td class="name"><a href="${esc(r.report_url)}">${esc(r.resort)}</a><span class="st">${esc(r.state)}</span>${comment}</td>
+    <td class="name"><a href="${esc(r.report_url)}">${esc(r.resort)}</a><span class="st">${esc(r.state)}</span>${linksHtml(r)}${comment}</td>
     <td class="${statusClass(r.status)}"><span class="dot"></span>${esc(statusText(r.status))}${note ? `<span class="note">${r.status === 'Live widget' ? note : esc(note)}</span>` : ''}</td>
     <td class="n${r.new_snow_24h_in > 0 ? ' fresh' : ''}">${esc(inch(r.new_snow_24h_in))}</td>
     <td class="n">${s7 == null ? '' : `<span class="bar"><i style="width:${Math.round(56 * s7 / max7)}px"></i>${esc(inch(s7))}</span>`}</td>
@@ -261,7 +272,8 @@ addEventListener('claude:export', e => e.detail.setRows('#list', visible().map(r
   'New 24h (in)': r.new_snow_24h_in ?? '', 'Last 7 days (in)': r.snow_7d_in ?? '',
   'Depth': depthText(r), 'Surface': r.surface ?? '', 'Lifts open': ofText(r.lifts_open, r.lifts_total),
   'Trails open': ofText(r.trails_open, r.trails_total), 'Updated': dayLabel(r.report_date),
-  'Comment': r.reporter_comment ?? '', 'Report link': r.report_url
+  'Comment': r.reporter_comment ?? '', 'Report link': r.report_url,
+  'Trail map': r.trail_map_url ?? '', 'Forecast': forecastUrl(r)
 }))));
 }
 </script>
