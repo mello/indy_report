@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>New England Indy snow report</title>
+<meta name="claude:search" content="A daily snow report for the New England ski areas on the Indy Pass, compiled into one sortable table. Shows new snow in the last 24 hours and 7 days, base and summit depth, surface, and lifts and trails open for each resort, with filters by state. Looks like a ski-area conditions board under a blue mountain banner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9cadc0);
+--rule:light-dark(#dde4ec,#223049);--band:light-dark(#1546a0,#0f2d66);--band2:light-dark(#2b63c4,#1a428c);
+--accent:light-dark(#d92d1b,#ff6a55);--bar:light-dark(#1546a0,#6f9cf0);--chip:light-dark(#eef3fa,#16233a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:linear-gradient(180deg,var(--band) 0%,var(--band2) 100%);color:#fff;padding-top:clamp(28px,5vw,64px);position:relative}
+h1{font:700 clamp(32px,5.2vw,52px)/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0 0 10px;max-width:22ch}
+.sub{margin:0;font-size:17px;opacity:.88;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:18px 28px;margin:28px 0 0;padding:0;list-style:none}
+.figs li{border-top:2px solid rgba(255,255,255,.35);padding-top:10px}
+.figs b{display:block;font:700 clamp(34px,4.4vw,46px)/1 "Barlow Condensed",sans-serif}
+.figs span{display:block;font-size:15px;opacity:.9;margin-top:4px}
+.ridge{display:block;width:100%;height:clamp(90px,16vw,200px);margin-top:clamp(12px,3vw,32px)}
+.ridge .far{fill:#fff;opacity:.16}.ridge .mid{fill:#fff;opacity:.3}.ridge .shade{fill:#0a2b66;opacity:.22}
+.ridge .cap{fill:#fff;opacity:.9}.ridge .ground{fill:var(--bg)}
+main{padding-bottom:48px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:4px 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:600 16px Barlow,sans-serif;min-height:44px;min-width:52px;padding:0 16px;border-radius:22px;border:1px solid var(--rule);background:var(--chip);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+label.tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+label.tog input{width:22px;height:22px;accent-color:var(--band)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.count{color:var(--muted);margin-left:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;vertical-align:bottom;border-bottom:2px solid var(--ink);padding:0}
+th button{all:unset;cursor:pointer;display:block;padding:10px 8px;font:600 14px Barlow,sans-serif;color:var(--muted);white-space:nowrap}
+th button[aria-sort]{color:var(--ink)}
+th button:focus-visible{outline:3px solid var(--accent)}
+td{padding:12px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.name a{font-weight:600;text-decoration:none;border-bottom:1px solid var(--rule)}
+.name a:hover{border-color:currentColor}
+.st{color:var(--muted);font-size:13px;margin-left:6px}
+.note{display:block;color:var(--muted);font-size:13px;margin-top:3px;max-width:42ch}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--rule)}
+.s-open .dot{background:var(--bar)}.s-open{font-weight:600}
+.s-temp .dot{background:transparent;border:2px solid var(--bar)}
+.s-closed,.s-none{color:var(--muted)}
+.fresh{color:var(--accent);font-weight:700}
+.bar{display:flex;align-items:center;gap:8px}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--bar);min-width:2px}
+.old{color:var(--muted)}
+#live section{margin-top:36px}
+#live h2{font:700 clamp(24px,3vw,32px)/1.1 "Barlow Condensed",Barlow,sans-serif;margin:0 0 6px}
+#live p{margin:0 0 14px;color:var(--muted)}
+#live iframe{display:block;width:100%;height:640px;border:1px solid var(--rule);border-radius:8px;background:#fff}
+.old::after{content:" · old";color:var(--accent);font-size:13px}
+tr.dim td{color:var(--muted)}
+footer{border-top:1px solid var(--rule);padding-top:20px;margin-top:28px;color:var(--muted);font-size:15px;max-width:75ch}
+footer p{margin:0 0 10px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.stack td.name{padding-inline-start:0;font-size:17px}.stack td.name::before{display:none}.count{margin-left:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1 id="headline">New England Indy Pass snow report</h1>
+    <p class="sub" id="sub">Conditions at every New England alpine resort on the Indy Pass.</p>
+    <ul class="figs" id="figs"></ul>
+  </div>
+  <svg class="ridge" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+    <path class="far" d="M0 120 L120 70 L210 105 L330 40 L450 100 L560 60 L690 110 L800 55 L930 100 L1040 45 L1170 105 L1290 65 L1440 100 V200 H0Z"/>
+    <path class="mid" d="M0 150 L150 85 L260 135 L400 60 L540 140 L660 95 L780 150 L930 70 L1080 145 L1210 90 L1340 140 L1440 115 V200 H0Z"/>
+    <path class="shade" d="M400 60 L540 140 L470 200 L400 200Z M930 70 L1080 145 L1000 200 L930 200Z M150 85 L260 135 L200 200 L150 200Z M1210 90 L1340 140 L1270 200 L1210 200Z"/>
+    <path class="cap" d="M400 60 L436 80 L418 86 L404 78 L388 88 L372 76Z M930 70 L968 89 L950 95 L934 87 L918 96 L902 84Z M150 85 L180 99 L165 104 L152 97 L138 104 L126 95Z M1210 90 L1240 104 L1226 108 L1212 102 L1198 109 L1186 100Z"/>
+    <path class="ground" d="M0 178 C240 150 420 196 720 172 C980 152 1180 196 1440 166 V200 H0Z"/>
+  </svg>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div class="controls">
+      <div class="chips" id="chips" role="group" aria-label="Filter by state"></div>
+      <label class="tog"><input type="checkbox" id="openOnly"> Open only</label>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="scroll">
+      <table class="stack" id="list">
+        <thead><tr id="heads"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div id="live"></div>
+    <footer>
+      <p id="compiled"></p>
+      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. Middlebury Snowbowl isn't on OnTheSnow, so its own live conditions widget is shown below the table. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Resort names link to each resort's own conditions page.</p>
+      <p>"No report" means OnTheSnow doesn't carry that resort, so check its own page. "Old" marks a report three or more days older than this compilation. Depths are base to summit, in inches.</p>
+    </footer>
+  </div>
+</main>
+
+<script id="snow-data" type="application/json">__SNOW_DATA__</script>
+<script>
+{
+const data = JSON.parse(document.getElementById('snow-data').textContent);
+const resorts = data.resorts;
+const total = resorts.length;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inch = n => n == null ? '' : n + '\u2033';
+
+// Dates: "YYYY-MM-DD" strings are local calendar dates, so build them by parts (not new Date(str), which reads UTC).
+const ymd = s => { if (!s) return null; const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
+const compiledAt = (() => { const [d, t] = data.compiled.split('T'); const x = ymd(d); const [h, mi] = t.split(':').map(Number); x.setHours(h, mi); return x; })();
+const compiledDay = ymd(data.compiled);
+const daysOld = s => s ? Math.round((compiledDay - ymd(s)) / 864e5) : null;
+const dayLabel = s => { const n = daysOld(s); if (n == null) return ''; if (n === 0) return 'Today'; if (n === 1) return 'Yesterday'; return ymd(s).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
+
+const rank = {'Open': 0, 'Temporarily Closed': 1, 'Closed': 2, 'Live widget': 3, 'No report': 4, 'Parse error': 5, 'Fetch error': 5};
+const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const statusClass = s => ({'Open': 's-open', 'Temporarily Closed': 's-temp', 'Closed': 's-closed'}[s] || 's-none');
+const statusText = s => ({'Temporarily Closed': 'Temporarily closed', 'Live widget': 'See live report'}[s] || s);
+
+const cols = [
+  {key: 'resort', label: 'Resort', get: r => r.resort.toLowerCase()},
+  {key: 'status', label: 'Status', get: r => rank[r.status] * 1e4 - (r.trails_open ?? 0)},
+  {key: 'new_snow_24h_in', label: 'New 24h', num: true},
+  {key: 'snow_7d_in', label: 'Last 7 days', num: true},
+  {key: 'depth', label: 'Depth', num: true, get: r => r.base_in ?? r.mid_in ?? r.summit_in},
+  {key: 'surface', label: 'Surface', get: r => r.surface?.toLowerCase()},
+  {key: 'lifts', label: 'Lifts open', num: true, get: r => r.lifts_open},
+  {key: 'trails', label: 'Trails open', num: true, get: r => r.trails_open},
+  {key: 'report_date', label: 'Updated', num: true, get: r => r.report_date ? -daysOld(r.report_date) : null}
+];
+
+let state = {st: 'All', open: false, sort: 'status', dir: 1};
+
+const max7 = Math.max(1, ...resorts.map(r => r.snow_7d_in ?? 0));
+
+const depthText = r => {
+  if (r.base_in != null && r.summit_in != null) return r.base_in === r.summit_in ? inch(r.base_in) : r.base_in + '\u2013' + inch(r.summit_in);
+  if (r.base_in != null) return inch(r.base_in) + ' base';
+  if (r.mid_in != null) return inch(r.mid_in) + ' mid';
+  if (r.summit_in != null) return inch(r.summit_in) + ' summit';
+  return '';
+};
+const ofText = (a, b) => a == null ? '' : `${a} / ${b}`;
+
+const rowHtml = r => {
+  const reported = !['No report', 'Live widget', 'Parse error', 'Fetch error'].includes(r.status);
+  let note = '';
+  if (r.status === 'Open' && r.hours) note = r.hours;
+  else if (r.projected_open) note = 'Expected to open ' + r.projected_open;
+  else if (r.status === 'No report') note = 'Not on OnTheSnow. See resort page';
+  else if (r.status === 'Live widget') note = `<a href="#live-${slug(r.resort)}">Live widget below</a>`;
+  else if (r.status.endsWith('error')) note = 'Could not read report';
+  const comment = r.reporter_comment ? `<span class="note">\u201C${esc(r.reporter_comment)}\u201D</span>` : '';
+  const old = reported && daysOld(r.report_date) >= 3;
+  const s7 = r.snow_7d_in;
+  return `<tr class="${r.status === 'Open' ? '' : 'dim'}">
+    <td class="name"><a href="${esc(r.report_url)}">${esc(r.resort)}</a><span class="st">${esc(r.state)}</span>${comment}</td>
+    <td class="${statusClass(r.status)}"><span class="dot"></span>${esc(statusText(r.status))}${note ? `<span class="note">${r.status === 'Live widget' ? note : esc(note)}</span>` : ''}</td>
+    <td class="n${r.new_snow_24h_in > 0 ? ' fresh' : ''}">${esc(inch(r.new_snow_24h_in))}</td>
+    <td class="n">${s7 == null ? '' : `<span class="bar"><i style="width:${Math.round(56 * s7 / max7)}px"></i>${esc(inch(s7))}</span>`}</td>
+    <td class="n">${esc(depthText(r))}</td>
+    <td>${esc(r.surface)}</td>
+    <td class="n">${esc(ofText(r.lifts_open, r.lifts_total))}</td>
+    <td class="n">${esc(ofText(r.trails_open, r.trails_total))}</td>
+    <td class="n${old ? ' old' : ''}">${reported ? esc(dayLabel(r.report_date)) : ''}</td>
+  </tr>`;
+};
+
+const visible = () => {
+  const col = cols.find(c => c.key === state.sort);
+  const get = col.get || (r => r[col.key]);
+  return resorts
+    .filter(r => (state.st === 'All' || r.state === state.st) && (!state.open || r.status === 'Open'))
+    .sort((a, b) => {
+      const x = get(a), y = get(b);
+      if (x == null && y == null) return a.resort.localeCompare(b.resort);
+      if (x == null) return 1;            // blanks always last
+      if (y == null) return -1;
+      const c = x < y ? -1 : x > y ? 1 : 0;
+      return c * state.dir || a.resort.localeCompare(b.resort);
+    });
+};
+
+const draw = () => {
+  const states = ['All', 'VT', 'NH', 'ME', 'MA', 'CT'];
+  document.getElementById('chips').innerHTML = states.map(s => `<button type="button" data-st="${s}" aria-pressed="${state.st === s}">${s}</button>`).join('');
+  document.getElementById('heads').innerHTML = cols.map(c => `<th scope="col"><button type="button" data-k="${c.key}"${state.sort === c.key ? ` aria-sort="${state.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c.label}${state.sort === c.key ? (state.dir > 0 ? ' \u2191' : ' \u2193') : ''}</button></th>`).join('');
+  const rows = visible();
+  document.getElementById('rows').innerHTML = rows.map(rowHtml).join('');
+  document.getElementById('openOnly').checked = state.open;
+  document.getElementById('count').textContent = `${rows.length} of ${total} resorts`;
+  window.claude?.hot?.snapshot?.(() => state);
+};
+
+// Headline: the finding first, then the key figures.
+const open = resorts.filter(r => r.status === 'Open');
+const top = (key, pool) => pool.filter(r => r[key] > 0).sort((a, b) => b[key] - a[key])[0];
+const top24 = top('new_snow_24h_in', resorts), top7 = top('snow_7d_in', resorts);
+const deepest = [...resorts].filter(r => r.base_in != null).sort((a, b) => b.base_in - a.base_in)[0];
+const mostTrails = top('trails_open', open);
+// Lead with an overnight dump if there is a real one (3"+), otherwise the week's leader.
+const lead = top24 && top24.new_snow_24h_in >= 3 ? '24h' : top7 ? '7d' : top24 ? '24h' : null;
+document.getElementById('headline').textContent =
+  lead === '24h' ? `${top24.resort} leads with ${inch(top24.new_snow_24h_in)} of new snow overnight`
+  : lead === '7d' ? `${top7.resort} leads the week with ${inch(top7.snow_7d_in)} of new snow`
+  : `${open.length} of ${total} Indy resorts are open`;
+const when = compiledAt.toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+document.getElementById('sub').textContent = `${open.length} of ${total} New England Indy Pass resorts are open. Compiled ${when}.`;
+document.getElementById('compiled').textContent = `Compiled ${when} from resort reports. Each row shows the date that resort last updated its report.`;
+const figs = [
+  [open.length + ' / ' + total, 'resorts open'],
+  lead !== '24h' && top24 && [inch(top24.new_snow_24h_in), 'most in 24 hours, ' + top24.resort],
+  lead !== '7d' && top7 && [inch(top7.snow_7d_in), 'most in 7 days, ' + top7.resort],
+  deepest && [inch(deepest.base_in), 'deepest base, ' + deepest.resort],
+  mostTrails && [mostTrails.trails_open + ' trails', 'most terrain open, ' + mostTrails.resort]
+].filter(Boolean);
+// Resorts without a scraped report but with an embeddable widget from the resort itself.
+document.getElementById('live').innerHTML = resorts.filter(r => r.embed_url && /^https:\/\//.test(r.embed_url)).map(r => `
+  <section id="live-${slug(r.resort)}">
+    <h2>${esc(r.resort)} live report</h2>
+    <p>From the resort's own conditions widget. Not included in the table's numbers.</p>
+    <iframe src="${esc(r.embed_url)}" title="${esc(r.resort)} live conditions" loading="lazy"></iframe>
+  </section>`).join('');
+document.getElementById('figs').innerHTML = figs.map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('');
+
+document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.st = b.dataset.st; save(); draw(); } });
+document.getElementById('heads').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const col = cols.find(c => c.key === b.dataset.k);
+  if (state.sort === col.key) state.dir = -state.dir;
+  else { state.sort = col.key; state.dir = col.num ? -1 : 1; }   // numbers start biggest-first
+  save(); draw();
+});
+document.getElementById('openOnly').addEventListener('change', e => { state.open = e.target.checked; save(); draw(); });
+
+const save = () => { try { localStorage.setItem('indySnowView', JSON.stringify(state)); } catch (e) {} };
+const start = saved => {
+  try { Object.assign(state, JSON.parse(localStorage.getItem('indySnowView') || '{}')); } catch (e) {}
+  if (saved && saved.sort) Object.assign(state, saved);
+  if (!cols.some(c => c.key === state.sort)) state.sort = 'status';
+  draw();
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+
+addEventListener('claude:export', e => e.detail.setRows('#list', visible().map(r => ({
+  'Resort': r.resort, 'State': r.state, 'Status': statusText(r.status),
+  'New 24h (in)': r.new_snow_24h_in ?? '', 'Last 7 days (in)': r.snow_7d_in ?? '',
+  'Depth': depthText(r), 'Surface': r.surface ?? '', 'Lifts open': ofText(r.lifts_open, r.lifts_total),
+  'Trails open': ofText(r.trails_open, r.trails_total), 'Updated': dayLabel(r.report_date),
+  'Comment': r.reporter_comment ?? '', 'Report link': r.report_url
+}))));
+}
+</script>
+</body>
+</html>
