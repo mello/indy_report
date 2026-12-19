@@ -42,8 +42,11 @@ seconds_between_requests <- 1.5   # be polite: ~31 requests take under a minute
 args <- commandArgs(trailingOnly = TRUE)
 from_dir <- if ("--from-dir" %in% args) args[which(args == "--from-dir") + 1] else NA_character_
 
+# Record times in Eastern time explicitly. The machine running this may be on
+# UTC (GitHub Actions is, and r-lib/setup-r forces TZ=UTC), and every resort is Eastern.
+local_tz <- "America/New_York"
 compile_time <- Sys.time()
-compile_date <- as.Date(compile_time)
+compile_date <- as.Date(format(compile_time, "%Y-%m-%d", tz = local_tz))
 
 # ---- Fetching ---------------------------------------------------------------
 
@@ -231,7 +234,7 @@ write_csv(snow_report, "data/snow_report_latest.csv", na = "")
 write_csv(snow_report, file.path("data/history", paste0("snow_report_", compile_date, ".csv")), na = "")
 
 page_data <- list(
-  compiled = format(compile_time, "%Y-%m-%dT%H:%M"),
+  compiled = format(compile_time, "%Y-%m-%dT%H:%M", tz = local_tz),
   resorts  = snow_report |> mutate(report_date = format(report_date, "%Y-%m-%d"))
 )
 page_json <- toJSON(page_data, dataframe = "rows", na = "null", auto_unbox = TRUE, null = "null")

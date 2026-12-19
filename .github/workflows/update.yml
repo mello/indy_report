@@ -23,8 +23,6 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    env:
-      TZ: America/New_York   # so "compiled at" times and dates are Eastern, not UTC
     steps:
       - uses: actions/checkout@v5
 
@@ -52,7 +50,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
-          git diff --cached --quiet || git commit -m "Snow report $(date +%F)"
+          git diff --cached --quiet || git commit -m "Snow report $(TZ=America/New_York date +%F)"
           git push
 
       - name: Collect site files
