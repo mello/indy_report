@@ -4,111 +4,108 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>New England Indy snow report</title>
-<meta name="claude:search" content="A daily snow report for the New England ski areas on the Indy Pass, compiled into one sortable table. Shows new snow in the last 24 hours and 7 days, base and summit depth, and lifts and trails open for each resort, with a search box and filters by state. Looks like a ski-area conditions board under a blue mountain banner.">
+<title>Indy snow report</title>
+<meta name="claude:search" content="A daily snow report for the New England ski areas on the Indy Pass, shown as one card per open resort. Each card has new snow in the last 24 hours and 7 days, depth, share of trails open, lifts, and trail map and forecast links; closed resorts are grouped by opening date. Search, state filters and a sort menu sit in a dark header; the cards stack on a phone and form a grid on a computer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600;700&family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9cadc0);
---rule:light-dark(#dde4ec,#223049);--band:light-dark(#1546a0,#0f2d66);--band2:light-dark(#2b63c4,#1a428c);
---accent:light-dark(#d92d1b,#ff6a55);--bar:light-dark(#1546a0,#6f9cf0);--chip:light-dark(#eef3fa,#16233a)}
+--bg:light-dark(#F4F6F9,#0A111C);--card:light-dark(#FFFFFF,#141E2E);--ink:light-dark(#0B1320,#E8EEF6);
+--muted:light-dark(#5B6779,#9AA8BA);--rule:light-dark(#E3E8EF,#24324A);--track:light-dark(#E3E8EF,#24324A);
+--blue:light-dark(#1D4ED8,#6D9BFF);--fresh:light-dark(#C2410C,#FF8A4C);--head:#0B1320;--shadow:light-dark(rgba(11,19,32,.08),rgba(0,0,0,.4))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-a{color:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1180px;margin:0 auto}
 .band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-header{background:linear-gradient(180deg,var(--band) 0%,var(--band2) 100%);color:#fff;padding-top:clamp(28px,5vw,64px);position:relative}
-h1{font:700 clamp(32px,5.2vw,52px)/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0 0 10px;max-width:22ch}
-.sub{margin:0;font-size:17px;opacity:.88;max-width:62ch}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:18px 28px;margin:28px 0 0;padding:0;list-style:none}
-.figs li{border-top:2px solid rgba(255,255,255,.35);padding-top:10px}
-.figs b{display:block;font:700 clamp(34px,4.4vw,46px)/1 "Barlow Condensed",sans-serif}
-.figs span{display:block;font-size:15px;opacity:.9;margin-top:4px}
-.ridge{display:block;width:100%;height:clamp(90px,16vw,200px);margin-top:clamp(12px,3vw,32px)}
-.ridge .far{fill:#fff;opacity:.16}.ridge .mid{fill:#fff;opacity:.3}.ridge .shade{fill:#0a2b66;opacity:.22}
-.ridge .cap{fill:#fff;opacity:.9}.ridge .ground{fill:var(--bg)}
-main{padding-bottom:48px}
-.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:4px 0 18px}
-#q{font:16px Barlow,sans-serif;min-height:44px;width:min(100%,240px);padding:0 16px;border:1px solid var(--rule);border-radius:22px;background:var(--bg);color:var(--ink)}
-#q::placeholder{color:var(--muted)}
-#q:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.empty td{color:var(--muted);text-align:center;padding:28px 8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{font:600 16px Barlow,sans-serif;min-height:44px;min-width:52px;padding:0 16px;border-radius:22px;border:1px solid var(--rule);background:var(--chip);color:var(--ink);cursor:pointer}
-.chips button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
-label.tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
-label.tog input{width:22px;height:22px;accent-color:var(--band)}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.count{color:var(--muted);margin-left:auto}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;vertical-align:bottom;border-bottom:2px solid var(--ink);padding:0}
-th button{all:unset;cursor:pointer;display:block;padding:10px 8px;font:600 14px Barlow,sans-serif;color:var(--muted);white-space:nowrap}
-th button[aria-sort]{color:var(--ink)}
-th button:focus-visible{outline:3px solid var(--accent)}
-td{padding:12px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
-td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.name a{font-weight:600;text-decoration:none;border-bottom:1px solid var(--rule)}
-.name a:hover{border-color:currentColor}
-.st{color:var(--muted);font-size:13px;margin-left:6px}
-.links{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;font-size:13px}
-.links a{color:var(--bar);text-decoration:none;padding-block:4px}
-.links a:hover{text-decoration:underline}
-.note{display:block;color:var(--muted);font-size:13px;margin-top:3px;max-width:42ch}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--rule)}
-.s-open .dot{background:var(--bar)}.s-open{font-weight:600}
-.s-temp .dot{background:transparent;border:2px solid var(--bar)}
-.s-closed,.s-none{color:var(--muted)}
-.fresh{color:var(--accent);font-weight:700}
-.bar{display:flex;align-items:center;gap:8px}
-.bar i{display:block;height:8px;border-radius:4px;background:var(--bar);min-width:2px}
-.old{color:var(--muted)}
-.old::after{content:" · old";color:var(--accent);font-size:13px}
-tr.dim td{color:var(--muted)}
-footer{border-top:1px solid var(--rule);padding-top:20px;margin-top:28px;color:var(--muted);font-size:15px;max-width:75ch}
+.n{font-family:"Archivo Narrow",Archivo,sans-serif;font-weight:700}
+
+header{background:var(--head);color:#fff;padding-top:24px;padding-bottom:20px}
+header .wrap{display:flex;flex-direction:column;gap:14px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px}
+h1{margin:0;font:700 clamp(32px,4vw,40px)/1.05 "Archivo Narrow",Archivo,sans-serif}
+#summary{margin:0;font-size:17px;color:#E2E8F0;flex:1 1 320px}
+#summary b{color:#FDBA74}
+#stamp{font-size:14px;color:#C9D3E0}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#q{font:16px Archivo,sans-serif;height:44px;width:min(100%,300px);border-radius:22px;border:0;padding:0 16px;background:#1F2A3C;color:#fff}
+#q::placeholder{color:#AEB9C8}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:600 14px Archivo,sans-serif;height:44px;min-width:48px;padding:0 14px;border-radius:22px;border:1px solid #3A4659;background:transparent;color:#fff;cursor:pointer}
+.chips button[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--head)}
+.sort{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:14px;color:#C9D3E0}
+#sort{font:600 15px Archivo,sans-serif;height:44px;border-radius:22px;border:1px solid #3A4659;background:#1F2A3C;color:#fff;padding:0 12px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #FDBA74;outline-offset:2px}
+.sr{position:absolute;left:-9999px}
+
+main{padding-top:20px;padding-bottom:40px}
+main .wrap{display:flex;flex-direction:column;gap:28px}
+#sections{display:flex;flex-direction:column;gap:28px}
+h2{margin:0 0 12px;font:700 22px/1.2 "Archivo Narrow",Archivo,sans-serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:15px 16px 10px;display:flex;flex-direction:column;gap:11px;box-shadow:0 1px 2px var(--shadow)}
+.card.dim{opacity:.85}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{font-weight:600;font-size:18px;color:var(--ink)}
+.st{color:var(--muted);font-size:13px;font-weight:500;margin-left:4px}
+.hrs{font-size:13px;color:var(--muted);white-space:nowrap}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nums b{display:block;font:700 30px/1 "Archivo Narrow",Archivo,sans-serif}
+.nums b.fresh{color:var(--fresh)}
+.nums span{font-size:13px;color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:8px;background:var(--blue)}
+.terrain{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-top:4px}
+.quote{margin:0;font-size:13px;color:var(--muted)}
+.cf{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;font-size:13px;border-top:1px solid var(--rule);padding-top:4px}
+.cf a{padding-block:6px}
+.cf .upd{margin-left:auto;color:var(--muted)}
+.cf .upd.old{color:var(--fresh)}
+.soon{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.soon .card{gap:4px;padding:14px 16px}
+.soon .n{font-size:20px}
+.soon ul{margin:0;padding:0;list-style:none;font-size:14px}
+.soon li{padding:3px 0}
+.empty{background:var(--card);border-radius:14px;padding:28px;text-align:center;color:var(--muted)}
+footer{border-top:1px solid var(--rule);padding-top:18px;color:var(--muted);font-size:14px;max-width:75ch}
 footer p{margin:0 0 10px}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.stack td.name{padding-inline-start:0;font-size:17px}.stack td.name::before{display:none}.count{margin-left:0}}
+@media(max-width:640px){.sort{margin-left:0}#q{width:100%}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="band">
   <div class="wrap">
-    <h1 id="headline">New England Indy Pass snow report</h1>
-    <p class="sub" id="sub">Conditions at every New England alpine resort on the Indy Pass.</p>
-    <ul class="figs" id="figs"></ul>
+    <div class="top">
+      <h1>Indy snow report</h1>
+      <p id="summary">New England Indy Pass resorts.</p>
+      <span id="stamp"></span>
+    </div>
+    <div class="controls">
+      <label class="sr" for="q">Search resorts</label>
+      <input id="q" type="search" placeholder="Search resorts" autocomplete="off" spellcheck="false">
+      <div class="chips" id="chips" role="group" aria-label="Filter by state"></div>
+      <div class="sort"><label for="sort">Sort</label>
+        <select id="sort">
+          <option value="terrain">Most terrain open</option>
+          <option value="new24">Most new snow (24h)</option>
+          <option value="week">Most snow (7 days)</option>
+          <option value="depth">Deepest base</option>
+          <option value="name">Name, A to Z</option>
+        </select>
+      </div>
+    </div>
   </div>
-  <svg class="ridge" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
-    <path class="far" d="M0 120 L120 70 L210 105 L330 40 L450 100 L560 60 L690 110 L800 55 L930 100 L1040 45 L1170 105 L1290 65 L1440 100 V200 H0Z"/>
-    <path class="mid" d="M0 150 L150 85 L260 135 L400 60 L540 140 L660 95 L780 150 L930 70 L1080 145 L1210 90 L1340 140 L1440 115 V200 H0Z"/>
-    <path class="shade" d="M400 60 L540 140 L470 200 L400 200Z M930 70 L1080 145 L1000 200 L930 200Z M150 85 L260 135 L200 200 L150 200Z M1210 90 L1340 140 L1270 200 L1210 200Z"/>
-    <path class="cap" d="M400 60 L436 80 L418 86 L404 78 L388 88 L372 76Z M930 70 L968 89 L950 95 L934 87 L918 96 L902 84Z M150 85 L180 99 L165 104 L152 97 L138 104 L126 95Z M1210 90 L1240 104 L1226 108 L1212 102 L1198 109 L1186 100Z"/>
-    <path class="ground" d="M0 178 C240 150 420 196 720 172 C980 152 1180 196 1440 166 V200 H0Z"/>
-  </svg>
 </header>
 
 <main class="band">
   <div class="wrap">
-    <div class="controls">
-      <input type="search" id="q" placeholder="Search resorts" aria-label="Search resorts" autocomplete="off" spellcheck="false">
-      <div class="chips" id="chips" role="group" aria-label="Filter by state"></div>
-      <label class="tog"><input type="checkbox" id="openOnly"> Open only</label>
-      <span class="count" id="count"></span>
-    </div>
-    <div class="scroll">
-      <table class="stack" id="list">
-        <thead><tr id="heads"></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
+    <div id="sections"></div>
     <footer>
       <p id="compiled"></p>
-      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Resort names link to each resort's own conditions page. Trail maps are mostly the copies on Indy Pass's resort pages. Forecasts are National Weather Service point forecasts at each resort's base area.</p>
-      <p>"No report" means OnTheSnow doesn't carry that resort, so check its own page. "Old" marks a report three or more days older than this compilation. Depths are base to summit, in inches.</p>
+      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Trail maps are mostly the copies on Indy Pass's resort pages. Forecasts are National Weather Service point forecasts at each resort's base area.</p>
+      <p>Depths are in inches, base to summit unless labelled. Opening dates are the resorts' own projections. "No online report" means OnTheSnow doesn't carry that resort, so check its own page.</p>
     </footer>
   </div>
 </main>
@@ -119,156 +116,153 @@ footer p{margin:0 0 10px}
 const data = JSON.parse(document.getElementById('snow-data').textContent);
 const resorts = data.resorts;
 const total = resorts.length;
+const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const inch = n => n == null ? '' : n + '\u2033';
+const inch = n => n == null ? '\u2013' : n + '\u2033';
+const safeUrl = u => /^https?:\/\//.test(u || '') ? u : '';
 
-// Dates: "YYYY-MM-DD" strings are local calendar dates, so build them by parts (not new Date(str), which reads UTC).
+// ---- Dates. "YYYY-MM-DD" is a local calendar date: build it by parts (new Date(str) would read it as UTC).
 const ymd = s => { if (!s) return null; const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const compiledAt = (() => { const [d, t] = data.compiled.split('T'); const x = ymd(d); const [h, mi] = t.split(':').map(Number); x.setHours(h, mi); return x; })();
 const compiledDay = ymd(data.compiled);
-const daysOld = s => s ? Math.round((compiledDay - ymd(s)) / 864e5) : null;
-const dayLabel = s => { const n = daysOld(s); if (n == null) return ''; if (n === 0) return 'Today'; if (n === 1) return 'Yesterday'; return ymd(s).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
-
-const rank = {'Open': 0, 'Temporarily Closed': 1, 'Closed': 2, 'No report': 3, 'Parse error': 4, 'Fetch error': 4};
-const statusClass = s => ({'Open': 's-open', 'Temporarily Closed': 's-temp', 'Closed': 's-closed'}[s] || 's-none');
-const statusText = s => s === 'Temporarily Closed' ? 'Temporarily closed' : s;
-
-const cols = [
-  {key: 'resort', label: 'Resort', get: r => r.resort.toLowerCase()},
-  {key: 'status', label: 'Status', get: r => rank[r.status] * 1e4 - (r.trails_open ?? 0)},
-  {key: 'new_snow_24h_in', label: 'New 24h', num: true},
-  {key: 'snow_7d_in', label: 'Last 7 days', num: true},
-  {key: 'depth', label: 'Depth', num: true, get: r => r.base_in ?? r.mid_in ?? r.summit_in},
-  {key: 'lifts', label: 'Lifts open', num: true, get: r => r.lifts_open},
-  {key: 'trails', label: 'Trails open', num: true, get: r => r.trails_open},
-  {key: 'report_date', label: 'Updated', num: true, get: r => r.report_date ? -daysOld(r.report_date) : null}
-];
-
-let state = {st: 'All', open: false, sort: 'status', dir: 1, q: ''};
-// Compare names without case or punctuation, so "smuggs" finds Smugglers' Notch and "mt abram" finds Mt. Abram.
-const squash = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
-const max7 = Math.max(1, ...resorts.map(r => r.snow_7d_in ?? 0));
-
-const depthText = r => {
-  if (r.base_in != null && r.summit_in != null) return r.base_in === r.summit_in ? inch(r.base_in) : r.base_in + '\u2013' + inch(r.summit_in);
-  if (r.base_in != null) return inch(r.base_in) + ' base';
-  if (r.mid_in != null) return inch(r.mid_in) + ' mid';
-  if (r.summit_in != null) return inch(r.summit_in) + ' summit';
-  return '';
+const dayDiff = d => Math.round((d - compiledDay) / 864e5);
+const shortDate = d => d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
+const daysOld = s => s ? -dayDiff(ymd(s)) : null;
+const updatedText = s => { const n = daysOld(s); if (n == null) return ''; if (n === 0) return 'Updated today'; if (n === 1) return 'Updated yesterday'; return 'Updated ' + ymd(s).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
+// OnTheSnow's projected opening dates have no year ("Dec 26"): take the nearest such date to the compile day.
+const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const projectedDate = md => {
+  const m = /^([A-Za-z]{3})\w* (\d{1,2})$/.exec(md || '');
+  if (!m || !months.includes(m[1].toLowerCase())) return null;
+  const y = compiledDay.getFullYear(), mo = months.indexOf(m[1].toLowerCase()), day = Number(m[2]);
+  return [y - 1, y, y + 1].map(yr => new Date(yr, mo, day)).sort((a, b) => Math.abs(dayDiff(a)) - Math.abs(dayDiff(b)))[0];
 };
-const ofText = (a, b) => a == null ? '' : `${a} / ${b}`;
-// Only allow http(s) links from the data into href attributes.
-const safeUrl = u => /^https?:\/\//.test(u || '') ? u : '';
-// National Weather Service point forecast at the resort's (base-area) coordinates.
+
+// ---- Per-resort display values.
+const closeTime = h => { const m = /to (\d+)(?::(\d+))?\s*(AM|PM)/i.exec(h || ''); return m ? `till ${m[1]}${m[2] && m[2] !== '00' ? ':' + m[2] : ''} ${m[3].toLowerCase()}` : ''; };
+const depth = r => {
+  if (r.base_in != null && r.summit_in != null && r.base_in !== r.summit_in) return [r.base_in + '\u2013' + inch(r.summit_in), 'base\u2013summit'];
+  if (r.base_in != null) return [inch(r.base_in), 'base'];
+  if (r.mid_in != null) return [inch(r.mid_in), 'mid-mountain'];
+  if (r.summit_in != null) return [inch(r.summit_in), 'summit'];
+  return ['\u2013', 'depth'];
+};
+const pctOpen = r => r.trails_total ? Math.round(100 * (r.trails_open ?? 0) / r.trails_total) : null;
 const forecastUrl = r => r.latitude && r.longitude ? `https://forecast.weather.gov/MapClick.php?lat=${encodeURIComponent(r.latitude)}&lon=${encodeURIComponent(r.longitude)}` : '';
-const linksHtml = r => {
-  const links = [['Trail map', safeUrl(r.trail_map_url)], ['Forecast', forecastUrl(r)]].filter(([, u]) => u);
-  return links.length ? `<span class="links">${links.map(([t, u]) => `<a href="${esc(u)}">${t}</a>`).join('')}</span>` : '';
+const links = r => [['Trail map', safeUrl(r.trail_map_url)], ['Forecast', forecastUrl(r)], ['Resort report', safeUrl(r.report_url)]]
+  .filter(([, u]) => u).map(([t, u]) => `<a href="${esc(u)}">${t}</a>`).join('');
+
+const cardHtml = r => {
+  const [dv, dl] = depth(r), pct = pctOpen(r), old = daysOld(r.report_date) >= 3;
+  const right = r.status === 'Open' ? closeTime(r.hours) : 'Temporarily closed';
+  return `<article class="card${r.status === 'Open' ? '' : ' dim'}">
+    <div class="ch"><div class="name">${esc(r.resort)}<span class="st">${esc(r.state)}</span></div><div class="hrs">${esc(right)}</div></div>
+    <div class="nums">
+      <div><b class="${r.new_snow_24h_in > 0 ? 'fresh' : ''}">${esc(inch(r.new_snow_24h_in))}</b><span>new 24h</span></div>
+      <div><b>${esc(inch(r.snow_7d_in))}</b><span>last 7 days</span></div>
+      <div><b>${esc(dv)}</b><span>${esc(dl)}</span></div>
+    </div>
+    ${pct == null ? '' : `<div><div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="terrain"><span>${esc(r.trails_open)} of ${esc(r.trails_total)} trails \u00b7 ${pct}%</span><span>${r.lifts_total ? esc(`${r.lifts_open}/${r.lifts_total} lifts`) : ''}</span></div></div>`}
+    ${r.reporter_comment ? `<p class="quote">\u201C${esc(r.reporter_comment)}\u201D</p>` : ''}
+    <div class="cf">${links(r)}<span class="upd${old ? ' old' : ''}">${esc(updatedText(r.report_date))}</span></div>
+  </article>`;
 };
 
-const rowHtml = r => {
-  const reported = !['No report', 'Parse error', 'Fetch error'].includes(r.status);
-  let note = '';
-  if (r.status === 'Open' && r.hours) note = r.hours;
-  else if (r.projected_open) note = 'Expected to open ' + r.projected_open;
-  else if (r.status === 'No report') note = 'Not on OnTheSnow. See resort page';
-  else if (r.status.endsWith('error')) note = 'Could not read report';
-  const comment = r.reporter_comment ? `<span class="note">\u201C${esc(r.reporter_comment)}\u201D</span>` : '';
-  const old = reported && daysOld(r.report_date) >= 3;
-  const s7 = r.snow_7d_in;
-  return `<tr class="${r.status === 'Open' ? '' : 'dim'}">
-    <td class="name"><a href="${esc(r.report_url)}">${esc(r.resort)}</a><span class="st">${esc(r.state)}</span>${linksHtml(r)}${comment}</td>
-    <td class="${statusClass(r.status)}"><span class="dot"></span>${esc(statusText(r.status))}${note ? `<span class="note">${esc(note)}</span>` : ''}</td>
-    <td class="n${r.new_snow_24h_in > 0 ? ' fresh' : ''}">${esc(inch(r.new_snow_24h_in))}</td>
-    <td class="n">${s7 == null ? '' : `<span class="bar"><i style="width:${Math.round(56 * s7 / max7)}px"></i>${esc(inch(s7))}</span>`}</td>
-    <td class="n">${esc(depthText(r))}</td>
-    <td class="n">${esc(ofText(r.lifts_open, r.lifts_total))}</td>
-    <td class="n">${esc(ofText(r.trails_open, r.trails_total))}</td>
-    <td class="n${old ? ' old' : ''}">${reported ? esc(dayLabel(r.report_date)) : ''}</td>
-  </tr>`;
+// ---- View state: state filter and sort are remembered; the search text is not.
+const sorts = {
+  terrain: r => r.trails_open, new24: r => r.new_snow_24h_in, week: r => r.snow_7d_in,
+  depth: r => r.base_in ?? r.mid_in ?? r.summit_in, name: null
+};
+let state = {st: 'All', sort: 'terrain', q: ''};
+const squash = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');   // "mt abram" matches "Mt. Abram"
+const matches = r => (state.st === 'All' || r.state === state.st) && (!state.q || squash(r.resort).includes(squash(state.q)));
+const sorted = list => {
+  const get = sorts[state.sort];
+  return [...list].sort((a, b) => {
+    if (!get) return a.resort.localeCompare(b.resort);
+    const x = get(a), y = get(b);
+    if (x == null && y == null) return a.resort.localeCompare(b.resort);
+    if (x == null) return 1;   // blanks last
+    if (y == null) return -1;
+    return y - x || a.resort.localeCompare(b.resort);
+  });
 };
 
-const visible = () => {
-  const col = cols.find(c => c.key === state.sort);
-  const get = col.get || (r => r[col.key]);
-  return resorts
-    .filter(r => (state.st === 'All' || r.state === state.st) && (!state.open || r.status === 'Open')
-      && (!state.q || squash(r.resort).includes(squash(state.q))))
-    .sort((a, b) => {
-      const x = get(a), y = get(b);
-      if (x == null && y == null) return a.resort.localeCompare(b.resort);
-      if (x == null) return 1;            // blanks always last
-      if (y == null) return -1;
-      const c = x < y ? -1 : x > y ? 1 : 0;
-      return c * state.dir || a.resort.localeCompare(b.resort);
-    });
+// Closed resorts grouped by projected opening date; past or missing dates go to "date to be announced".
+const soonGroups = list => {
+  const groups = new Map();
+  for (const r of list) {
+    const d = projectedDate(r.projected_open);
+    const future = d && dayDiff(d) >= 0;
+    const key = future ? d.getTime() : Infinity;
+    const label = !future ? 'Opening date to be announced' : dayDiff(d) === 0 ? 'Today' : dayDiff(d) === 1 ? 'Tomorrow' : shortDate(d);
+    if (!groups.has(key)) groups.set(key, {label, items: []});
+    groups.get(key).items.push(r);
+  }
+  return [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([, g]) => g);
 };
+const nameLink = r => {
+  const u = safeUrl(r.report_url);
+  const comment = r.reporter_comment ? ` <span class="st">\u201C${esc(r.reporter_comment)}\u201D</span>` : '';
+  return `<li>${u ? `<a href="${esc(u)}">${esc(r.resort)}</a>` : esc(r.resort)}<span class="st">${esc(r.state)}</span>${comment}</li>`;
+};
+const listCard = (label, items) => `<div class="card"><div class="n">${esc(label)}</div><ul>${[...items].sort((a, b) => a.resort.localeCompare(b.resort)).map(nameLink).join('')}</ul></div>`;
 
 const draw = () => {
-  const states = ['All', 'VT', 'NH', 'ME', 'MA', 'CT'];
-  document.getElementById('chips').innerHTML = states.map(s => `<button type="button" data-st="${s}" aria-pressed="${state.st === s}">${s}</button>`).join('');
-  document.getElementById('heads').innerHTML = cols.map(c => `<th scope="col"><button type="button" data-k="${c.key}"${state.sort === c.key ? ` aria-sort="${state.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c.label}${state.sort === c.key ? (state.dir > 0 ? ' \u2191' : ' \u2193') : ''}</button></th>`).join('');
-  const rows = visible();
-  document.getElementById('rows').innerHTML = rows.length ? rows.map(rowHtml).join('')
-    : `<tr class="empty"><td colspan="${cols.length}">No resorts match. Try a different search or filter.</td></tr>`;
-  document.getElementById('openOnly').checked = state.open;
-  document.getElementById('count').textContent = `${rows.length} of ${total} resorts`;
+  $('chips').innerHTML = ['All', 'VT', 'NH', 'ME', 'MA', 'CT']
+    .map(s => `<button type="button" data-st="${s}" aria-pressed="${state.st === s}">${s}</button>`).join('');
+  $('sort').value = state.sort;
+  const shown = resorts.filter(matches);
+  const open = sorted(shown.filter(r => r.status === 'Open'));
+  const paused = sorted(shown.filter(r => r.status === 'Temporarily Closed'));
+  const closed = shown.filter(r => r.status === 'Closed');
+  const noReport = shown.filter(r => !['Open', 'Temporarily Closed', 'Closed'].includes(r.status));
+  const parts = [];
+  if (open.length) parts.push(`<section><h2>Open now</h2><div class="grid">${open.map(cardHtml).join('')}</div></section>`);
+  if (paused.length) parts.push(`<section><h2>Temporarily closed</h2><div class="grid">${paused.map(cardHtml).join('')}</div></section>`);
+  if (closed.length || noReport.length) parts.push(`<section><h2>Opening soon</h2><div class="soon">${
+    soonGroups(closed).map(g => listCard(g.label, g.items)).join('')
+    + (noReport.length ? listCard('No online report', noReport) : '')}</div></section>`);
+  $('sections').innerHTML = parts.join('') || `<div class="empty">No resorts match. Try a different search or state.</div>`;
   window.claude?.hot?.snapshot?.(() => state);
 };
 
-// Headline: the finding first, then the key figures.
-const open = resorts.filter(r => r.status === 'Open');
-const top = (key, pool) => pool.filter(r => r[key] > 0).sort((a, b) => b[key] - a[key])[0];
-const top24 = top('new_snow_24h_in', resorts), top7 = top('snow_7d_in', resorts);
-const deepest = [...resorts].filter(r => r.base_in != null).sort((a, b) => b.base_in - a.base_in)[0];
-const mostTrails = top('trails_open', open);
-// Lead with an overnight dump if there is a real one (3"+), otherwise the week's leader.
-const lead = top24 && top24.new_snow_24h_in >= 3 ? '24h' : top7 ? '7d' : top24 ? '24h' : null;
-document.getElementById('headline').textContent =
-  lead === '24h' ? `${top24.resort} leads with ${inch(top24.new_snow_24h_in)} of new snow overnight`
-  : lead === '7d' ? `${top7.resort} leads the week with ${inch(top7.snow_7d_in)} of new snow`
-  : `${open.length} of ${total} Indy resorts are open`;
+// ---- Header summary: lead with an overnight dump if there is a real one (3"+), otherwise the week's leader.
+const openAll = resorts.filter(r => r.status === 'Open');
+const top = key => resorts.filter(r => r[key] > 0).sort((a, b) => b[key] - a[key])[0];
+const top24 = top('new_snow_24h_in'), top7 = top('snow_7d_in');
+const lead = top24 && top24.new_snow_24h_in >= 3
+  ? `${esc(top24.resort)} got <b>${esc(inch(top24.new_snow_24h_in))}</b> overnight.`
+  : top7 ? `${esc(top7.resort)} got the most this week: <b>${esc(inch(top7.snow_7d_in))}</b>.` : '';
+$('summary').innerHTML = `${openAll.length} of ${total} open. ${lead}`;
 const when = compiledAt.toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
-document.getElementById('sub').textContent = `${open.length} of ${total} New England Indy Pass resorts are open. Compiled ${when}.`;
-document.getElementById('compiled').textContent = `Compiled ${when} from resort reports. Each row shows the date that resort last updated its report.`;
-const figs = [
-  [open.length + ' / ' + total, 'resorts open'],
-  lead !== '24h' && top24 && [inch(top24.new_snow_24h_in), 'most in 24 hours, ' + top24.resort],
-  lead !== '7d' && top7 && [inch(top7.snow_7d_in), 'most in 7 days, ' + top7.resort],
-  deepest && [inch(deepest.base_in), 'deepest base, ' + deepest.resort],
-  mostTrails && [mostTrails.trails_open + ' trails', 'most terrain open, ' + mostTrails.resort]
-].filter(Boolean);
-document.getElementById('figs').innerHTML = figs.map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('');
+$('stamp').textContent = when;
+$('compiled').textContent = `Compiled ${when} from resort reports. Each card shows when that resort last updated its report; reports three or more days old are marked in orange.`;
 
-document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.st = b.dataset.st; save(); draw(); } });
-document.getElementById('heads').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const col = cols.find(c => c.key === b.dataset.k);
-  if (state.sort === col.key) state.dir = -state.dir;
-  else { state.sort = col.key; state.dir = col.num ? -1 : 1; }   // numbers start biggest-first
-  save(); draw();
-});
-document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; draw(); });
-document.getElementById('openOnly').addEventListener('change', e => { state.open = e.target.checked; save(); draw(); });
+// ---- Events.
+const save = () => { try { const {q, ...kept} = state; localStorage.setItem('indySnowCards', JSON.stringify(kept)); } catch (e) {} };
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.st = b.dataset.st; save(); draw(); } });
+$('sort').addEventListener('change', e => { state.sort = e.target.value; save(); draw(); });
+$('q').addEventListener('input', e => { state.q = e.target.value; draw(); });
 
-const save = () => { try { const {q, ...kept} = state; localStorage.setItem('indySnowView', JSON.stringify(kept)); } catch (e) {} };
 const start = saved => {
-  try { Object.assign(state, JSON.parse(localStorage.getItem('indySnowView') || '{}')); } catch (e) {}
+  try { Object.assign(state, JSON.parse(localStorage.getItem('indySnowCards') || '{}')); } catch (e) {}
   if (saved && saved.sort) Object.assign(state, saved);
-  if (!cols.some(c => c.key === state.sort)) state.sort = 'status';   // e.g. a saved sort on the removed Surface column
-  document.getElementById('q').value = state.q || '';
+  if (!(state.sort in sorts)) state.sort = 'terrain';
+  if (!['All', 'VT', 'NH', 'ME', 'MA', 'CT'].includes(state.st)) state.st = 'All';
+  $('q').value = state.q || '';
   draw();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
-addEventListener('claude:export', e => e.detail.setRows('#list', visible().map(r => ({
-  'Resort': r.resort, 'State': r.state, 'Status': statusText(r.status),
-  'New 24h (in)': r.new_snow_24h_in ?? '', 'Last 7 days (in)': r.snow_7d_in ?? '',
-  'Depth': depthText(r), 'Lifts open': ofText(r.lifts_open, r.lifts_total),
-  'Trails open': ofText(r.trails_open, r.trails_total), 'Updated': dayLabel(r.report_date),
-  'Comment': r.reporter_comment ?? '', 'Report link': r.report_url,
-  'Trail map': r.trail_map_url ?? '', 'Forecast': forecastUrl(r)
+// Markdown export (claude.ai viewers): every matching resort, not just what is drawn as cards.
+addEventListener('claude:export', e => e.detail.setRows('#sections', resorts.filter(matches).map(r => ({
+  'Resort': r.resort, 'State': r.state, 'Status': r.status,
+  'New 24h (in)': r.new_snow_24h_in ?? '', 'Last 7 days (in)': r.snow_7d_in ?? '', 'Depth': depth(r).join(' '),
+  'Lifts open': r.lifts_total ? `${r.lifts_open}/${r.lifts_total}` : '', 'Trails open': r.trails_total ? `${r.trails_open}/${r.trails_total}` : '',
+  'Expected to open': r.projected_open ?? '', 'Updated': updatedText(r.report_date),
+  'Comment': r.reporter_comment ?? '', 'Report link': r.report_url ?? '', 'Trail map': r.trail_map_url ?? '', 'Forecast': forecastUrl(r)
 }))));
 }
 </script>
