@@ -241,7 +241,7 @@ const cardHtml = r => {
     ${stormLine(r)}
     ${note}
     ${r.reporter_comment ? `<p class="quote">\u201C${esc(r.reporter_comment)}\u201D</p>` : ''}
-    <div class="cf">${links(r)}<span class="upd${stale ? ' old' : ''}">${esc(updatedText(r.report_date))}</span></div>
+    <div class="cf">${links(r)}<span class="upd${stale || r.carried_over ? ' old' : ''}">${esc(updatedText(r.report_date))}${r.carried_over ? ' \u00b7 OnTheSnow didn\u2019t answer this run' : ''}</span></div>
   </article>`;
 };
 
@@ -319,7 +319,7 @@ const lead = top24 && top24.new_snow_24h_in >= 3
 $('summary').innerHTML = `${openAll.length} of ${total} open. ${lead}`;
 const when = compiledAt.toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
 $('stamp').textContent = when;
-$('compiled').textContent = `Compiled ${when} from resort reports. Each card shows when that resort last updated its report; reports not updated today are marked in orange, since the resort's status may have changed.`;
+$('compiled').textContent = `Compiled ${when} from resort reports. Each card shows when that resort last updated its report; reports not updated today are marked in orange, since the resort's status may have changed. If OnTheSnow didn't answer for a resort, its card shows the previous run's figures, also marked in orange.`;
 
 // ---- Events.
 const save = () => { try { const {q, ...kept} = state; localStorage.setItem('indySnowCards', JSON.stringify(kept)); } catch (e) {} };

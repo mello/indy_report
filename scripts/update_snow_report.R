@@ -49,12 +49,25 @@ compile_date <- as.Date(format(compile_time, "%Y-%m-%d", tz = local_tz))
 # ---- Fetching ---------------------------------------------------------------
 
 # Download a URL as text. With --from-dir, read <saved_name> from that folder instead.
+# A server error (HTTP 5xx) or a network failure/timeout is often momentary when
+# OnTheSnow is overloaded, so wait and try once more. Other errors (e.g. 404) are
+# not retried: they won't fix themselves in 15 seconds.
+retry_wait_seconds <- 15
+request_timeout_seconds <- 120   # OnTheSnow's own gateway gives up (HTTP 504) after about 60
 download_text <- function(url, saved_name) {
   if (!is.na(from_dir)) return(read_file(file.path(from_dir, saved_name)))
-  handle <- curl::new_handle(useragent = user_agent_string)
-  response <- curl::curl_fetch_memory(url, handle = handle)
-  Sys.sleep(seconds_between_requests)
-  if (response$status_code != 200) stop("HTTP ", response$status_code, " from ", url)
+  for (attempt in 1:2) {
+    handle <- curl::new_handle(useragent = user_agent_string, timeout = request_timeout_seconds)
+    response <- tryCatch(curl::curl_fetch_memory(url, handle = handle), error = function(e) e)
+    Sys.sleep(seconds_between_requests)
+    network_failure <- inherits(response, "error")
+    problem <- if (network_failure) conditionMessage(response) else paste("HTTP", response$status_code)
+    temporary <- network_failure || response$status_code >= 500
+    if (!temporary || attempt == 2) break
+    message("  ", problem, "; retrying in ", retry_wait_seconds, " seconds")
+    Sys.sleep(retry_wait_seconds)
+  }
+  if (network_failure || response$status_code != 200) stop(problem, " from ", url)
   rawToChar(response$content) |> iconv(from = "UTF-8", to = "UTF-8", sub = "")
 }
 
@@ -221,10 +234,41 @@ if (n_fetch_errors > sum(!is.na(resorts$source)) / 2) {
   stop(n_fetch_errors, " of ", sum(!is.na(resorts$source)), " fetches failed; not writing outputs.")
 }
 
-problems <- filter(snow_report, status %in% c("Parse error", "Fetch error"))
-if (nrow(problems) > 0) {
-  warning("Could not read a report for: ", paste(problems$resort, collapse = ", "),
-          ". The source site may have changed its page layout.", call. = FALSE)
+# ---- Fall back to the previous run when a page couldn't be fetched ---------
+# If OnTheSnow didn't answer for a resort (even after the retry), keep that
+# resort's result from the previous run (data/snow_report_latest.csv, before it
+# is overwritten below) instead of showing an error. Its report_date stays as it
+# was, so the page still marks it if it isn't from today. Rows filled this way
+# have carried_over = TRUE in the CSVs and on the page.
+# Parse errors are not carried over: they mean OnTheSnow changed its page
+# wording and the script needs fixing, so they stay visible.
+snow_report <- mutate(snow_report, carried_over = FALSE)
+fetch_failed <- snow_report$resort[snow_report$status == "Fetch error"]
+if (length(fetch_failed) > 0 && file.exists("data/snow_report_latest.csv")) {
+  report_columns <- names(empty_report)
+  integer_columns <- report_columns[map_lgl(empty_report, is.integer)]
+  previous <- read_csv("data/snow_report_latest.csv", col_types = cols(.default = col_character()), na = "") |>
+    filter(resort %in% fetch_failed, !status %in% c("Parse error", "Fetch error", "No report")) |>
+    select(resort, all_of(report_columns)) |>
+    mutate(report_date = as.Date(report_date),
+           across(all_of(integer_columns), as.integer),
+           carried_over = TRUE)
+  snow_report <- rows_update(snow_report, previous, by = "resort")
+  if (nrow(previous) > 0) {
+    message("\nCouldn't fetch, so kept the previous run's result for: ",
+            paste0(previous$resort, " (", previous$status, ", report dated ", previous$report_date, ")", collapse = "; "))
+  }
+}
+
+parse_errors <- filter(snow_report, status == "Parse error")
+if (nrow(parse_errors) > 0) {
+  warning("Could not parse the report for: ", paste(parse_errors$resort, collapse = ", "),
+          ". OnTheSnow may have changed its page wording; see parse_snow_report().", call. = FALSE)
+}
+fetch_errors <- filter(snow_report, status == "Fetch error")
+if (nrow(fetch_errors) > 0) {
+  warning("Could not fetch (and no usable previous result) for: ", paste(fetch_errors$resort, collapse = ", "),
+          ". The site returned an error or didn't answer.", call. = FALSE)
 }
 
 # ---- Write outputs ----------------------------------------------------------

@@ -33,6 +33,8 @@ Then open `site/index.html` in a browser.
 
 Check the console summary (or the Action's log). A "Parse error" or "Fetch error" status, or a jump in missing values, usually means OnTheSnow changed its page wording. The regexes are in `parse_snow_report()`. If more than half the fetches fail, the script stops without writing, so the last good page stays up.
 
+If OnTheSnow returns a server error or doesn't answer, the script waits 15 seconds and tries once more. If that also fails, it keeps the resort's result from the previous run (`carried_over` = TRUE in the CSV), and the card says OnTheSnow didn't answer. Parse errors are never carried over, so a change in OnTheSnow's wording stays visible.
+
 ## Files
 
 - `data/resorts.csv`: the resort list, built from indyskipass.com/our-resorts in Dec 2026. Columns: name, state, `source` (`onthesnow` or blank), OnTheSnow path, the resort's own conditions page, a trail map link, coordinates (from the Indy Pass listing; used for the National Weather Service forecast link), and `nws_grid`, the NWS forecast grid cell containing those coordinates. Most trail map links point to the image on the resort's Indy Pass page, so they can break when Indy uploads a new map. Edit this file when the Indy Pass roster changes, then run `Rscript scripts/lookup_nws_grids.R` to fill in `nws_grid` for new resorts.
