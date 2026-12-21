@@ -225,7 +225,8 @@ const cardHtml = r => {
   const [dv, dl] = depth(r), pct = pctOpen(r);
   const stale = daysOld(r.report_date) >= 1;   // not updated today, so status may be out of date
   const isOpen = r.status === 'Open';
-  const right = stale ? `${isOpen ? 'Open' : 'Closed'} ${asOf(r.report_date)}` : isOpen ? closeTime(r.hours) : 'Temporarily closed';
+  const liftsDone = /^Closed for the day/i.test(r.hours || '');   // run happened after the lifts stopped
+  const right = stale ? `${isOpen ? 'Open' : 'Closed'} ${asOf(r.report_date)}` : isOpen ? (liftsDone ? 'Lifts closed for today' : closeTime(r.hours)) : 'Temporarily closed';
   // For closed resorts a stale report is the likeliest to be wrong (weekday closures), so spell it out.
   const report = safeUrl(r.report_url);
   const note = stale && !isOpen ? `<p class="stale-note">Not updated today; it may be open. ${report ? `<a href="${esc(report)}">Check the resort</a>` : 'Check the resort.'}</p>` : '';

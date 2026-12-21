@@ -144,6 +144,15 @@ parse_snow_report <- function(page) {
 
   status <- str_match(summary_text, "^(Open|Temporarily Closed|Closed)")[, 2]
 
+  # After the lifts stop for the day, OnTheSnow replaces "Open · <hours>" with
+  # "Closed for the day · First chair tomorrow 9:00 AM". The resort is still in
+  # operation (today's report, lifts and trails), so record it as Open and keep
+  # the phrase in `hours`; the page shows "Lifts closed for today". Without this,
+  # any run after ~4pm lists every operating resort as closed for the season.
+  if (str_detect(summary_text, "^Closed for the day")) {
+    status <- "Open"
+  }
+
   reporter_comment <- str_match(summary_text, "Snow Reporter Comments (.+)$")[, 2]
   if (!is.na(reporter_comment)) {
     # The comment runs up to the resort's name, which starts the next block.
@@ -155,7 +164,8 @@ parse_snow_report <- function(page) {
 
   tibble(
     status          = status,
-    hours           = str_match(summary_text, "^Open · (.+?) (?:Surface:|Snow Report Last Updated|Updated )")[, 2],
+    hours           = coalesce(str_match(summary_text, "^Open · (.+?) (?:Surface:|Snow Report Last Updated|Updated )")[, 2],
+                               str_match(summary_text, "^(Closed for the day)")[, 2]),
     projected_open  = str_match(summary_text, "Projected reopening: ([A-Z][a-z]{2} \\d{1,2})")[, 2],
     surface         = str_match(summary_text, "Surface: (.+?) (?:Snow Report Last Updated|Updated )")[, 2],
     report_date     = parse_report_date(summary_text),
