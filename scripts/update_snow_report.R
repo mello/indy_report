@@ -122,7 +122,10 @@ parse_snow_report <- function(page) {
   # Snow history". Look only after the page header so menu text can't match.
   header_end <- str_locate(full_text, fixed("Add to your mountains"))[, "end"]
   after_header <- if (is.na(header_end)) full_text else str_sub(full_text, header_end)
-  status_start <- str_locate(after_header, "(Open ·|Temporarily Closed|Closed ·|Closed )")[, "start"]
+  # An open resort's status line usually continues with its hours ("Open · 8:30 AM to 4:00 PM"),
+  # but a resort that posts no hours goes straight to "Open Surface: ..." or "Open Updated ...".
+  status_start <- str_locate(after_header,
+    "(Open ·|Open Surface:|Open Updated|Open Snow Report Last Updated|Temporarily Closed|Closed ·|Closed )")[, "start"]
   summary_text <- if (is.na(status_start)) "" else str_sub(after_header, status_start)
   summary_text <- str_remove(summary_text, " snowfall Snow history.*$")
 
