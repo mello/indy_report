@@ -294,10 +294,14 @@ const draw = () => {
   const open = sorted(shown.filter(r => r.status === 'Open'));
   const paused = sorted(shown.filter(r => r.status === 'Temporarily Closed'));
   const closed = shown.filter(r => r.status === 'Closed');
-  const noReport = shown.filter(r => !['Open', 'Temporarily Closed', 'Closed'].includes(r.status));
+  const noReport = shown.filter(r => r.status === 'No report');   // not on OnTheSnow at all
+  // "Parse error" / "Fetch error": the resort is on OnTheSnow but today's page couldn't be read.
+  // Shown on their own so they don't look like resorts without a report (or closed ones).
+  const unread = shown.filter(r => !['Open', 'Temporarily Closed', 'Closed', 'No report'].includes(r.status));
   const parts = [];
   if (open.length) parts.push(`<section><h2>Open now</h2><div class="grid">${open.map(cardHtml).join('')}</div></section>`);
   if (paused.length) parts.push(`<section><h2>Temporarily closed</h2><div class="grid">${paused.map(cardHtml).join('')}</div></section>`);
+  if (unread.length) parts.push(`<section><h2>Couldn't read today's report</h2><div class="soon">${listCard('Check the resort', unread)}</div></section>`);
   if (closed.length || noReport.length) parts.push(`<section><h2>Opening soon</h2><div class="soon">${
     soonGroups(closed).map(g => listCard(g.label, g.items)).join('')
     + (noReport.length ? listCard('No online report', noReport) : '')}</div></section>`);
