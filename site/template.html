@@ -63,8 +63,22 @@ h2{margin:0 0 12px;font:700 22px/1.2 "Archivo Narrow",Archivo,sans-serif}
 .bar i{display:block;height:8px;background:var(--blue)}
 .terrain{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-top:4px}
 .quote{margin:0;font-size:13px;color:var(--muted)}
-.storm{margin:0;font-size:14px;color:var(--muted)}
-.storm b{color:var(--ink);font-weight:600}
+.views{display:inline-flex;border:1px solid #3A4659;border-radius:22px;overflow:hidden}
+.views button{font:600 14px Archivo,sans-serif;height:44px;padding:0 16px;border:0;background:transparent;color:#fff;cursor:pointer}
+.views button[aria-pressed=true]{background:#fff;color:var(--head)}
+/* Snow & forecast view: a 7-day strip of daily snowfall, 2 days back to 4 days ahead. */
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font-size:12px;color:var(--muted)}
+.day .v{font-size:12px;color:var(--ink);min-height:15px}
+.day .col{width:72%;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden;min-height:2px;background:var(--track)}
+.day .fell{background:var(--blue)}
+.day .ahead,.key .ahead{background:repeating-linear-gradient(135deg,var(--blue) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--blue)}
+.key .fell{background:var(--blue)}
+.day.today .lbl{font-weight:700;color:var(--ink)}
+.key{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.flag{margin:0;font-size:13px;color:var(--fresh);font-weight:500}
+.past48{font-size:13px;color:var(--muted)}
 .cf{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;font-size:13px;border-top:1px solid var(--rule);padding-top:4px}
 .cf a{padding-block:6px}
 .cf .upd{margin-left:auto;color:var(--muted)}
@@ -89,23 +103,14 @@ footer p{margin:0 0 10px}
       <span id="stamp"></span>
     </div>
     <div class="controls">
+      <div class="views" id="views" role="group" aria-label="View">
+        <button type="button" data-view="conditions">Conditions</button><button type="button" data-view="forecast">Snow &amp; forecast</button>
+      </div>
       <label class="sr" for="q">Search resorts</label>
       <input id="q" type="search" placeholder="Search resorts" autocomplete="off" spellcheck="false">
       <div class="chips" id="chips" role="group" aria-label="Filter by state"></div>
       <div class="sort"><label for="sort">Sort</label>
-        <select id="sort">
-          <optgroup label="Today's report">
-            <option value="terrain">Most terrain open</option>
-            <option value="new24">Most new snow (24h)</option>
-            <option value="week">Most snow (7 days)</option>
-            <option value="depth">Deepest base</option>
-            <option value="name">Name, A to Z</option>
-          </optgroup>
-          <optgroup label="Forecast">
-            <option value="by7am">Snow by 7am tomorrow</option>
-            <option value="next72">Snow in next 72 hours</option>
-          </optgroup>
-        </select>
+        <select id="sort"></select>
       </div>
     </div>
   </div>
@@ -115,10 +120,15 @@ footer p{margin:0 0 10px}
   <div class="wrap">
     <div id="sections"></div>
     <footer>
-      <p id="compiled"></p>
-      <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Trail maps are mostly the copies on Indy Pass's resort pages. Forecast links are National Weather Service point forecasts at each resort's base area.</p>
-      <p id="storm-source">Snowfall forecasts come from the National Weather Service, for the 2.5 km grid square around each resort's base area, and are fetched when you open this page. Summits can get noticeably more than the grid square, and valleys less. They're shown only for open and temporarily closed resorts.</p>
-      <p>Depths are in inches at the base, with the summit figure below when it's higher. Opening dates are the resorts' own projections. "No online report" means OnTheSnow doesn't carry that resort, so check its own page.</p>
+      <div id="foot-conditions">
+        <p id="compiled"></p>
+        <p>Snow figures come from each resort's report on <a href="https://www.onthesnow.com">OnTheSnow</a>, as posted by the resort. The resort list is the alpine areas in New England listed at <a href="https://www.indyskipass.com/our-resorts">indyskipass.com</a>; cross-country centers are not included. Trail maps are mostly the copies on Indy Pass's resort pages. Forecast links are National Weather Service point forecasts at each resort's base area.</p>
+        <p>Depths are in inches at the base, with the summit figure below when it's higher. Opening dates are the resorts' own projections. "No online report" means OnTheSnow doesn't carry that resort, so check its own page.</p>
+      </div>
+      <div id="foot-forecast" hidden>
+        <p>This view uses no resort reports, only weather data, fetched live when you open the page. Snow that already fell is a weather-model estimate for each resort's base-area coordinates (<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); it is not a measurement, and it can differ from what the resort reports. Forecasts are the National Weather Service's, for the 2.5 km grid square around the base area. Summits often get more than either figure.</p>
+        <p>Resorts that haven't opened for the season are left out; resorts OnTheSnow doesn't cover are included. "Rain or mix possible" means precipitation is forecast while it's above about 34&deg;F; strong gusts (40 mph or more) often slow or stop lifts.</p>
+      </div>
     </footer>
   </div>
 </main>
@@ -167,59 +177,103 @@ const forecastUrl = r => r.latitude && r.longitude ? `https://forecast.weather.g
 const links = r => [['Trail map', safeUrl(r.trail_map_url)], ['Forecast', forecastUrl(r)], ['Resort report', safeUrl(r.report_url)]]
   .filter(([, u]) => u).map(([t, u]) => `<a href="${esc(u)}">${t}</a>`).join('');
 
-// ---- Snowfall forecast, fetched live from the National Weather Service when the page opens.
-// forecasts[resort] is {by7am, next72} in inches (unrounded), or {error: true}; missing while loading.
-const forecasts = {};
-let forecastsDone = false;
-const isForecastSort = () => state.sort === 'by7am' || state.sort === 'next72';
-// "Tomorrow" is by the calendar, in the viewer's own time zone.
-const tomorrow7am = (() => { const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(7, 0, 0, 0); return t; })();
-const tomorrowName = tomorrow7am.toLocaleDateString('en-US', {weekday: 'short'});
-// NWS gives each amount for a time block written like "2026-12-21T00:00:00+00:00/PT6H" (start / length).
+// ---- Weather, for the "Snow & forecast" view. Fetched live in the browser when that view is first
+// opened; nothing here comes from resort reports or from the daily GitHub Action.
+//   - Snow that already fell: Open-Meteo hourly model estimates (one request covers every resort).
+//   - Forecast: the National Weather Service grid forecast (one request per resort).
+// weather[resort] = {past: {...} | {error}, ahead: {...} | {error}}; a part is missing while loading.
+const weather = {};
+let weatherStarted = false, weatherDone = false;
+const weatherResorts = resorts.filter(r => r.status !== 'Closed');   // leave out resorts not yet open for the season
+const HOUR = 36e5;
+const now = Date.now();
+// Calendar days in the viewer's own time zone: day k runs from dayStart(k) to dayStart(k + 1).
+const dayStart = k => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + k); return d.getTime(); };
+const DAYS = [-2, -1, 0, 1, 2, 3, 4];
+const dayName = k => k === 0 ? 'Today' : new Date(dayStart(k)).toLocaleDateString('en-US', {weekday: 'short'});
+// "today", "tomorrow", or a weekday, for the calendar day containing time t.
+const whenDay = t => { const k = Math.round((new Date(t).setHours(0, 0, 0, 0) - dayStart(0)) / (24 * HOUR)); return k === 0 ? 'today' : k === 1 ? 'tomorrow' : new Date(t).toLocaleDateString('en-US', {weekday: 'short'}); };
+const tomorrow7am = dayStart(1) + 7 * HOUR;
+const tomorrowName = dayName(1);
+
+// NWS gives each value for a time block written like "2026-12-21T00:00:00+00:00/PT6H" (start / length).
 const blockTimes = validTime => {
   const [start, length] = validTime.split('/');
   const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(length) || [];
   const from = Date.parse(start);
   return [from, from + (((+m[1] || 0) * 24 + (+m[2] || 0)) * 60 + (+m[3] || 0)) * 6e4];
 };
-// Inches of snow forecast between two times. A block that is only partly inside the window counts in
-// proportion to its overlap (assumes even snowfall within the block). In practice this only trims the
-// block under way right now: NWS winter blocks end at 7am and 1pm Eastern, so 7am tomorrow is a clean edge.
+// Inches of snow forecast between two times. A block only partly inside the window counts in proportion
+// to its overlap (assumes even snowfall within the block); in practice this trims only the block under way.
 const snowBetween = (values, from, to) => values.reduce((total, v) => {
   const [a, b] = blockTimes(v.validTime);
   const overlap = Math.max(0, Math.min(b, to) - Math.max(a, from));
   return b > a ? total + (v.value || 0) * overlap / (b - a) : total;
 }, 0) / 25.4;   // NWS amounts are in millimeters
 
-const fetchForecast = async r => {
-  if (!/^[A-Z]{3}\/\d+,\d+$/.test(r.nws_grid || '')) throw new Error('no grid cell');
-  // api.weather.gov occasionally returns a one-off server error, so try twice.
+const getJson = async (url, tries = 2) => {   // both APIs occasionally return a one-off error, so try twice
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(`https://api.weather.gov/gridpoints/${r.nws_grid}`, {signal: AbortSignal.timeout(20000)});
+      const res = await fetch(url, {signal: AbortSignal.timeout(20000)});
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const p = (await res.json()).properties;
-      const values = p.snowfallAmount.values, now = Date.now();
-      return {by7am: snowBetween(values, now, tomorrow7am.getTime()), next72: snowBetween(values, now, now + 72 * 36e5)};
-    } catch (e) { if (attempt === 2) throw e; }
+      return await res.json();
+    } catch (e) { if (attempt === tries) throw e; }
   }
 };
-const loadForecasts = async () => {
-  const cardResorts = resorts.filter(r => r.status === 'Open' || r.status === 'Temporarily Closed');
-  await Promise.all(cardResorts.map(r => fetchForecast(r)
-    .then(f => { forecasts[r.resort] = f; }, () => { forecasts[r.resort] = {error: true}; })));
-  forecastsDone = true;
+
+// Forecast for one resort from its NWS grid cell.
+const fetchAhead = async r => {
+  if (!/^[A-Z]{3}\/\d+,\d+$/.test(r.nws_grid || '')) throw new Error('no grid cell');
+  const p = (await getJson(`https://api.weather.gov/gridpoints/${r.nws_grid}`)).properties;
+  const snow = p.snowfallAmount.values;
+  const days = Object.fromEntries(DAYS.filter(k => k >= 0).map(k => [k, snowBetween(snow, Math.max(now, dayStart(k)), dayStart(k + 1))]));
+  // Rain risk: a block in the next 72 hours with at least 1 mm of precipitation while the grid
+  // temperature goes above 1.5 C (about 34 F). Temperature rather than the NWS snow level, because
+  // some forecast offices (e.g. Gray, Maine) don't publish a snow level.
+  const temps = p.temperature.values.map(v => [...blockTimes(v.validTime), v.value]);
+  const wet = p.quantitativePrecipitation.values.map(v => [...blockTimes(v.validTime), v.value])
+    .filter(([a, b, mm]) => b > now && a < now + 72 * HOUR && mm >= 1);
+  const rainBlock = wet.find(([a, b]) => temps.some(([ta, tb, c]) => ta < b && tb > a && c > 1.5));
+  // Wind: the strongest gust forecast in the next 48 hours (NWS gives km/h).
+  const gusts = p.windGust.values.map(v => [...blockTimes(v.validTime), v.value])
+    .filter(([a, b, kmh]) => b > now && a < now + 48 * HOUR && kmh != null);
+  const top = gusts.reduce((best, g) => (!best || g[2] > best[2] ? g : best), null);
+  return {
+    by7am: snowBetween(snow, now, tomorrow7am), next72: snowBetween(snow, now, now + 72 * HOUR), days,
+    rainDay: rainBlock ? whenDay(Math.max(rainBlock[0], now)) : null,
+    gustMph: top ? Math.round(top[2] / 1.609) : null,
+    gustDay: top ? whenDay(Math.max(top[0], now)) : null
+  };
+};
+
+// Snow that already fell, for every weather resort in one Open-Meteo request (hourly snowfall in cm,
+// each value the total for the hour ending at its time stamp; GMT so the times parse unambiguously).
+const fetchPast = async list => {
+  const q = `latitude=${list.map(r => r.latitude).join(',')}&longitude=${list.map(r => r.longitude).join(',')}`;
+  const body = await getJson(`https://api.open-meteo.com/v1/forecast?${q}&hourly=snowfall&past_days=3&forecast_days=1&timezone=GMT`);
+  return (Array.isArray(body) ? body : [body]).map(loc => {
+    const hours = loc.hourly.time.map((t, i) => [Date.parse(t + 'Z'), (loc.hourly.snowfall[i] || 0) / 2.54])
+      .filter(([end]) => end <= now);   // only hours already over; later ones are forecasts
+    const fell = (from, to) => hours.reduce((sum, [end, inches]) => end > from && end <= to ? sum + inches : sum, 0);
+    return {h12: fell(now - 12 * HOUR, now), h24: fell(now - 24 * HOUR, now), h48: fell(now - 48 * HOUR, now),
+            days: Object.fromEntries(DAYS.filter(k => k <= 0).map(k => [k, fell(dayStart(k), Math.min(now, dayStart(k + 1)))]))};
+  });
+};
+
+const loadWeather = async () => {
+  if (weatherStarted) return;
+  weatherStarted = true;
+  for (const r of weatherResorts) weather[r.resort] = {};
+  const past = fetchPast(weatherResorts)
+    .then(rows => rows.forEach((p, i) => { weather[weatherResorts[i].resort].past = p; }),
+          () => weatherResorts.forEach(r => { weather[r.resort].past = {error: true}; }));
+  const ahead = weatherResorts.map(r => fetchAhead(r)
+    .then(a => { weather[r.resort].ahead = a; }, () => { weather[r.resort].ahead = {error: true}; }));
+  await Promise.all([past, ...ahead]);
+  weatherDone = true;
   draw();
 };
-const snowText = x => x < 0.05 ? '0\u2033' : x < 0.5 ? '<1\u2033' : Math.round(x) + '\u2033';
-// One line per card. Shown when snow is forecast; with a forecast sort chosen, shown on every card.
-const stormLine = r => {
-  const f = forecasts[r.resort];
-  if (!f) return isForecastSort() && !forecastsDone ? '<p class="storm">Forecast loading\u2026</p>' : '';
-  if (f.error) return isForecastSort() ? '<p class="storm">Forecast unavailable right now</p>' : '';
-  if (f.next72 < 0.5 && !isForecastSort()) return '';
-  return `<p class="storm">Forecast: <b>${snowText(f.by7am)}</b> by 7am ${esc(tomorrowName)} \u00b7 <b>${snowText(f.next72)}</b> next 72h</p>`;
-};
+const snowText = x => x == null ? '\u2013' : x < 0.05 ? '0\u2033' : x < 0.5 ? '<1\u2033' : Math.round(x) + '\u2033';
 
 const cardHtml = r => {
   const [dv, dl] = depth(r), pct = pctOpen(r);
@@ -239,24 +293,66 @@ const cardHtml = r => {
     </div>
     ${pct == null ? '' : `<div><div class="bar"><i style="width:${pct}%"></i></div>
       <div class="terrain"><span>${esc(r.trails_open)} of ${esc(r.trails_total)} trails \u00b7 ${pct}%</span><span>${r.lifts_total ? esc(`${r.lifts_open}/${r.lifts_total} lifts`) : ''}</span></div></div>`}
-    ${stormLine(r)}
     ${note}
     ${r.reporter_comment ? `<p class="quote">\u201C${esc(r.reporter_comment)}\u201D</p>` : ''}
     <div class="cf">${links(r)}<span class="upd${stale || r.carried_over ? ' old' : ''}">${esc(updatedText(r.report_date))}${r.carried_over ? ' \u00b7 OnTheSnow didn\u2019t answer this run' : ''}</span></div>
   </article>`;
 };
 
-// ---- View state: state filter and sort are remembered; the search text is not.
-const sorts = {
-  terrain: r => r.trails_open, new24: r => r.new_snow_24h_in, week: r => r.snow_7d_in,
-  depth: r => r.base_in ?? r.mid_in ?? r.summit_in, name: null,
-  by7am: r => forecasts[r.resort]?.by7am, next72: r => forecasts[r.resort]?.next72   // blank until loaded
+// One card in the Snow & forecast view. Bars share one scale across all cards (see draw), so they compare.
+const statusText = r => r.status === 'Open' ? 'Open' : r.status === 'Temporarily Closed' ? 'Temporarily closed' : 'Status: check resort';
+const weatherCard = (r, scale) => {
+  const w = weather[r.resort] || {}, p = w.past, a = w.ahead;
+  const loading = '<span class="past48">Loading\u2026</span>';
+  const num = (part, value, label, fresh) => `<div><b class="${fresh && value >= 1 ? 'fresh' : ''}">${!part ? '\u2026' : part.error ? '\u2013' : esc(snowText(value))}</b><span>${label}</span></div>`;
+  const bar = k => {
+    const fell = k <= 0 && p && !p.error ? p.days[k] : 0, ahead = k >= 0 && a && !a.error ? a.days[k] : 0;
+    const px = x => Math.round(44 * Math.min(x, scale) / scale);
+    const total = fell + ahead;
+    return `<div class="day${k === 0 ? ' today' : ''}"><span class="v">${total >= 0.5 ? esc(snowText(total)) : ''}</span>
+      <span class="col" style="height:${Math.max(2, px(total))}px"><i class="fell" style="height:${px(fell)}px"></i><i class="ahead" style="height:${px(ahead)}px"></i></span>
+      <span class="lbl">${esc(dayName(k))}</span></div>`;
+  };
+  const flags = a && !a.error ? [
+    a.rainDay ? `Rain or mix possible ${a.rainDay}` : '',
+    a.gustMph >= 40 ? `Gusts to ${a.gustMph} mph ${a.gustDay}; lifts may slow or stop` : ''
+  ].filter(Boolean) : [];
+  const problems = [p?.error ? 'recent snow' : '', a?.error ? 'forecast' : ''].filter(Boolean);
+  const report = safeUrl(r.report_url);
+  return `<article class="card${r.status === 'Open' ? '' : ' dim'}">
+    <div class="ch"><div class="name">${esc(r.resort)}<span class="st">${esc(r.state)}</span></div><div class="hrs">${esc(statusText(r))}</div></div>
+    <div class="nums">
+      ${num(p, p?.h24, 'fell last 24h', true)}
+      ${num(a, a?.by7am, `by 7am ${esc(tomorrowName)}`)}
+      ${num(a, a?.next72, 'next 72h')}
+    </div>
+    <div class="past48">${!p ? loading : p.error ? '' : `Last 12h ${esc(snowText(p.h12))} \u00b7 last 48h ${esc(snowText(p.h48))}`}</div>
+    <div class="strip">${DAYS.map(bar).join('')}</div>
+    ${flags.map(f => `<p class="flag">${esc(f)}</p>`).join('')}
+    ${problems.length ? `<p class="past48">Couldn't load the ${problems.join(' or ')} right now.</p>` : ''}
+    <div class="cf">${[['NWS forecast', forecastUrl(r)], ['Resort report', report]].filter(([, u]) => u).map(([t, u]) => `<a href="${esc(u)}">${t}</a>`).join('')}</div>
+  </article>`;
 };
-let state = {st: 'All', sort: 'terrain', q: ''};
+
+// ---- View state. View, state filter and each view's sort are remembered; the search text is not.
+// Sort options per view: [key, label, value function (null = by name)].
+const sortOptions = {
+  conditions: [
+    ['terrain', 'Most terrain open', r => r.trails_open], ['new24', 'Most new snow (24h)', r => r.new_snow_24h_in],
+    ['week', 'Most snow (7 days)', r => r.snow_7d_in], ['depth', 'Deepest base', r => r.base_in ?? r.mid_in ?? r.summit_in],
+    ['name', 'Name, A to Z', null]],
+  forecast: [   // values are blank until the weather has loaded
+    ['past24', 'Most snow, last 24h', r => weather[r.resort]?.past?.h24], ['past48', 'Most snow, last 48h', r => weather[r.resort]?.past?.h48],
+    ['by7am', 'Most by 7am tomorrow', r => weather[r.resort]?.ahead?.by7am], ['next72', 'Most in next 72h', r => weather[r.resort]?.ahead?.next72],
+    ['name', 'Name, A to Z', null]]
+};
+const sortKey = () => state.view === 'forecast' ? 'fsort' : 'sort';   // each view keeps its own sort
+const sortValue = () => (sortOptions[state.view].find(o => o[0] === state[sortKey()]) || [])[2] ?? null;
+let state = {view: 'conditions', st: 'All', sort: 'terrain', fsort: 'past24', q: ''};
 const squash = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');   // "mt abram" matches "Mt. Abram"
 const matches = r => (state.st === 'All' || r.state === state.st) && (!state.q || squash(r.resort).includes(squash(state.q)));
 const sorted = list => {
-  const get = sorts[state.sort];
+  const get = sortValue();
   return [...list].sort((a, b) => {
     if (!get) return a.resort.localeCompare(b.resort);
     const x = get(a), y = get(b);
@@ -287,11 +383,8 @@ const nameLink = r => {
 };
 const listCard = (label, items) => `<div class="card"><div class="n">${esc(label)}</div><ul>${[...items].sort((a, b) => a.resort.localeCompare(b.resort)).map(nameLink).join('')}</ul></div>`;
 
-const draw = () => {
-  $('chips').innerHTML = ['All', 'VT', 'NH', 'ME', 'MA', 'CT']
-    .map(s => `<button type="button" data-st="${s}" aria-pressed="${state.st === s}">${s}</button>`).join('');
-  $('sort').value = state.sort;
-  const shown = resorts.filter(matches);
+// Conditions view: resort reports, grouped by status.
+const conditionsSections = shown => {
   const open = sorted(shown.filter(r => r.status === 'Open'));
   const paused = sorted(shown.filter(r => r.status === 'Temporarily Closed'));
   const closed = shown.filter(r => r.status === 'Closed');
@@ -306,36 +399,83 @@ const draw = () => {
   if (closed.length || noReport.length) parts.push(`<section><h2>Opening soon</h2><div class="soon">${
     soonGroups(closed).map(g => listCard(g.label, g.items)).join('')
     + (noReport.length ? listCard('No online report', noReport) : '')}</div></section>`);
-  $('sections').innerHTML = parts.join('') || `<div class="empty">No resorts match. Try a different search or state.</div>`;
+  return parts.join('');
+};
+// Snow & forecast view: one grid, weather only. Bars share a scale: the biggest day shown, at least 4".
+const forecastSections = shown => {
+  const list = sorted(shown.filter(r => r.status !== 'Closed'));
+  if (!list.length) return '';
+  const biggest = Math.max(4, ...list.flatMap(r => {
+    const w = weather[r.resort] || {};
+    return DAYS.map(k => (k <= 0 && w.past && !w.past.error ? w.past.days[k] : 0) + (k >= 0 && w.ahead && !w.ahead.error ? w.ahead.days[k] : 0));
+  }));
+  const key = `<div class="key"><span><i class="fell"></i>fell (model estimate)</span><span><i class="ahead"></i>forecast (NWS)</span></div>`;
+  return `<section><h2>Recent snow and forecast</h2>${key}<div class="grid" style="margin-top:10px">${list.map(r => weatherCard(r, biggest)).join('')}</div></section>`;
+};
+
+const draw = () => {
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+  $('chips').innerHTML = ['All', 'VT', 'NH', 'ME', 'MA', 'CT']
+    .map(s => `<button type="button" data-st="${s}" aria-pressed="${state.st === s}">${s}</button>`).join('');
+  $('sort').innerHTML = sortOptions[state.view].map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join('');
+  $('sort').value = state[sortKey()];
+  $('foot-conditions').hidden = state.view !== 'conditions';
+  $('foot-forecast').hidden = state.view !== 'forecast';
+  drawSummary();
+  const shown = resorts.filter(matches);
+  const html = state.view === 'forecast' ? forecastSections(shown) : conditionsSections(shown);
+  $('sections').innerHTML = html || `<div class="empty">No resorts match. Try a different search or state.</div>`;
   window.claude?.hot?.snapshot?.(() => state);
 };
 
-// ---- Header summary: lead with an overnight dump if there is a real one (3"+), otherwise the week's leader.
-const openAll = resorts.filter(r => r.status === 'Open');
-const top = key => resorts.filter(r => r[key] > 0).sort((a, b) => b[key] - a[key])[0];
-const top24 = top('new_snow_24h_in'), top7 = top('snow_7d_in');
-const lead = top24 && top24.new_snow_24h_in >= 3
-  ? `${esc(top24.resort)} got <b>${esc(inch(top24.new_snow_24h_in))}</b> overnight.`
-  : top7 ? `${esc(top7.resort)} got the most this week: <b>${esc(inch(top7.snow_7d_in))}</b>.` : '';
-$('summary').innerHTML = `${openAll.length} of ${total} open. ${lead}`;
+// ---- Header summary.
 const when = compiledAt.toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
-$('stamp').textContent = when;
 $('compiled').textContent = `Compiled ${when} from resort reports. Each card shows when that resort last updated its report; reports not updated today are marked in orange, since the resort's status may have changed. If OnTheSnow didn't answer for a resort, its card shows the previous run's figures, also marked in orange.`;
+const drawSummary = () => {
+  if (state.view === 'forecast') {
+    // Lead with whoever got the most in the last 24h and whoever expects the most by tomorrow morning.
+    const best = get => weatherResorts.map(r => [r, get(weather[r.resort] || {})]).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1])[0];
+    const fell = best(w => w.past?.h24), coming = best(w => w.ahead?.next72);
+    const parts = [fell ? `${esc(fell[0].resort)} got about <b>${esc(snowText(fell[1]))}</b> in the last 24 hours.` : weatherDone ? 'No real snow in the last 24 hours.' : '',
+                   coming ? `Most expected in the next 3 days: ${esc(coming[0].resort)}, <b>${esc(snowText(coming[1]))}</b>.` : weatherDone ? 'Little or no snow expected in the next 3 days.' : ''];
+    $('summary').innerHTML = weatherDone ? parts.join(' ') : 'Loading live weather\u2026';
+    $('stamp').textContent = 'Live weather, ' + new Date(now).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'});
+    return;
+  }
+  // Conditions: lead with an overnight dump if there is a real one (3"+), otherwise the week's leader.
+  const openAll = resorts.filter(r => r.status === 'Open');
+  const top = key => resorts.filter(r => r[key] > 0).sort((a, b) => b[key] - a[key])[0];
+  const top24 = top('new_snow_24h_in'), top7 = top('snow_7d_in');
+  const lead = top24 && top24.new_snow_24h_in >= 3
+    ? `${esc(top24.resort)} got <b>${esc(inch(top24.new_snow_24h_in))}</b> overnight.`
+    : top7 ? `${esc(top7.resort)} got the most this week: <b>${esc(inch(top7.snow_7d_in))}</b>.` : '';
+  $('summary').innerHTML = `${openAll.length} of ${total} open. ${lead}`;
+  $('stamp').textContent = when;
+};
 
-// ---- Events.
+// ---- Events. The view also goes in the address (?view=forecast), so a link opens the same view.
 const save = () => { try { const {q, ...kept} = state; localStorage.setItem('indySnowCards', JSON.stringify(kept)); } catch (e) {} };
+const setView = v => {
+  state.view = v;
+  try { const u = new URL(location.href); v === 'forecast' ? u.searchParams.set('view', 'forecast') : u.searchParams.delete('view'); history.replaceState(null, '', u); } catch (e) {}
+  if (v === 'forecast') loadWeather();
+};
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setView(b.dataset.view); save(); draw(); } });
 $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.st = b.dataset.st; save(); draw(); } });
-$('sort').addEventListener('change', e => { state.sort = e.target.value; save(); draw(); });
+$('sort').addEventListener('change', e => { state[sortKey()] = e.target.value; save(); draw(); });
 $('q').addEventListener('input', e => { state.q = e.target.value; draw(); });
 
 const start = saved => {
   try { Object.assign(state, JSON.parse(localStorage.getItem('indySnowCards') || '{}')); } catch (e) {}
   if (saved && saved.sort) Object.assign(state, saved);
-  if (!(state.sort in sorts)) state.sort = 'terrain';
+  try { const v = new URL(location.href).searchParams.get('view'); if (v) state.view = v; } catch (e) {}   // a shared link wins
+  if (!['conditions', 'forecast'].includes(state.view)) state.view = 'conditions';
+  if (!sortOptions.conditions.some(o => o[0] === state.sort)) state.sort = 'terrain';
+  if (!sortOptions.forecast.some(o => o[0] === state.fsort)) state.fsort = 'past24';
   if (!['All', 'VT', 'NH', 'ME', 'MA', 'CT'].includes(state.st)) state.st = 'All';
   $('q').value = state.q || '';
+  if (state.view === 'forecast') loadWeather();
   draw();
-  loadForecasts();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
@@ -345,7 +485,7 @@ addEventListener('claude:export', e => e.detail.setRows('#sections', resorts.fil
   'New 24h (in)': r.new_snow_24h_in ?? '', 'Last 7 days (in)': r.snow_7d_in ?? '', 'Depth': depth(r).join(' '),
   'Lifts open': r.lifts_total ? `${r.lifts_open}/${r.lifts_total}` : '', 'Trails open': r.trails_total ? `${r.trails_open}/${r.trails_total}` : '',
   'Expected to open': r.projected_open ?? '', 'Updated': updatedText(r.report_date),
-  'Forecast by 7am tomorrow (in)': forecasts[r.resort]?.by7am?.toFixed(1) ?? '', 'Forecast next 72h (in)': forecasts[r.resort]?.next72?.toFixed(1) ?? '',
+  'Fell last 24h, model (in)': weather[r.resort]?.past?.h24?.toFixed(1) ?? '', 'NWS forecast next 72h (in)': weather[r.resort]?.ahead?.next72?.toFixed(1) ?? '',
   'Comment': r.reporter_comment ?? '', 'Report link': r.report_url ?? '', 'Trail map': r.trail_map_url ?? '', 'Forecast': forecastUrl(r)
 }))));
 }
