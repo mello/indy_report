@@ -127,7 +127,7 @@ footer p{margin:0 0 10px}
       </div>
       <div id="foot-forecast" hidden>
         <p>This view uses no resort reports, only weather data, fetched live when you open the page. Snow that already fell is a weather-model estimate for each resort's base-area coordinates (<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); it is not a measurement, and it can differ from what the resort reports. Forecasts are the National Weather Service's, for the 2.5 km grid square around the base area. Summits often get more than either figure.</p>
-        <p>Resorts that haven't opened for the season are left out; resorts OnTheSnow doesn't cover are included. "Rain or mix possible" means precipitation is forecast while it's above about 34&deg;F; strong gusts (40 mph or more) often slow or stop lifts.</p>
+        <p>All 31 resorts are shown whether or not they're open; check Conditions or the resort for that. "Rain or mix possible" means precipitation is forecast while it's above about 34&deg;F; strong gusts (40 mph or more) often slow or stop lifts.</p>
       </div>
     </footer>
   </div>
@@ -184,7 +184,7 @@ const links = r => [['Trail map', safeUrl(r.trail_map_url)], ['Forecast', foreca
 // weather[resort] = {past: {...} | {error}, ahead: {...} | {error}}; a part is missing while loading.
 const weather = {};
 let weatherStarted = false, weatherDone = false;
-const weatherResorts = resorts.filter(r => r.status !== 'Closed');   // leave out resorts not yet open for the season
+const weatherResorts = resorts;   // every resort: this view uses nothing from the daily resort reports, not even status
 const HOUR = 36e5;
 const now = Date.now();
 // Calendar days in the viewer's own time zone: day k runs from dayStart(k) to dayStart(k + 1).
@@ -250,12 +250,12 @@ const fetchAhead = async r => {
 // each value the total for the hour ending at its time stamp; GMT so the times parse unambiguously).
 const fetchPast = async list => {
   const q = `latitude=${list.map(r => r.latitude).join(',')}&longitude=${list.map(r => r.longitude).join(',')}`;
-  const body = await getJson(`https://api.open-meteo.com/v1/forecast?${q}&hourly=snowfall&past_days=3&forecast_days=1&timezone=GMT`);
+  const body = await getJson(`https://api.open-meteo.com/v1/forecast?${q}&hourly=snowfall&past_days=5&forecast_days=1&timezone=GMT`);
   return (Array.isArray(body) ? body : [body]).map(loc => {
     const hours = loc.hourly.time.map((t, i) => [Date.parse(t + 'Z'), (loc.hourly.snowfall[i] || 0) / 2.54])
       .filter(([end]) => end <= now);   // only hours already over; later ones are forecasts
     const fell = (from, to) => hours.reduce((sum, [end, inches]) => end > from && end <= to ? sum + inches : sum, 0);
-    return {h12: fell(now - 12 * HOUR, now), h24: fell(now - 24 * HOUR, now), h48: fell(now - 48 * HOUR, now),
+    return {h12: fell(now - 12 * HOUR, now), h24: fell(now - 24 * HOUR, now), h48: fell(now - 48 * HOUR, now), d5: fell(now - 120 * HOUR, now),
             days: Object.fromEntries(DAYS.filter(k => k <= 0).map(k => [k, fell(dayStart(k), Math.min(now, dayStart(k + 1)))]))};
   });
 };
@@ -300,7 +300,6 @@ const cardHtml = r => {
 };
 
 // One card in the Snow & forecast view. Bars share one scale across all cards (see draw), so they compare.
-const statusText = r => r.status === 'Open' ? 'Open' : r.status === 'Temporarily Closed' ? 'Temporarily closed' : 'Status: check resort';
 const weatherCard = (r, scale) => {
   const w = weather[r.resort] || {}, p = w.past, a = w.ahead;
   const loading = '<span class="past48">Loading\u2026</span>';
@@ -319,14 +318,14 @@ const weatherCard = (r, scale) => {
   ].filter(Boolean) : [];
   const problems = [p?.error ? 'recent snow' : '', a?.error ? 'forecast' : ''].filter(Boolean);
   const report = safeUrl(r.report_url);
-  return `<article class="card${r.status === 'Open' ? '' : ' dim'}">
-    <div class="ch"><div class="name">${esc(r.resort)}<span class="st">${esc(r.state)}</span></div><div class="hrs">${esc(statusText(r))}</div></div>
+  return `<article class="card">
+    <div class="ch"><div class="name">${esc(r.resort)}<span class="st">${esc(r.state)}</span></div></div>
     <div class="nums">
       ${num(p, p?.h24, 'fell last 24h', true)}
       ${num(a, a?.by7am, `by 7am ${esc(tomorrowName)}`)}
       ${num(a, a?.next72, 'next 72h')}
     </div>
-    <div class="past48">${!p ? loading : p.error ? '' : `Last 12h ${esc(snowText(p.h12))} \u00b7 last 48h ${esc(snowText(p.h48))}`}</div>
+    <div class="past48">${!p ? loading : p.error ? '' : `Last 12h ${esc(snowText(p.h12))} \u00b7 48h ${esc(snowText(p.h48))} \u00b7 5 days ${esc(snowText(p.d5))}`}</div>
     <div class="strip">${DAYS.map(bar).join('')}</div>
     ${flags.map(f => `<p class="flag">${esc(f)}</p>`).join('')}
     ${problems.length ? `<p class="past48">Couldn't load the ${problems.join(' or ')} right now.</p>` : ''}
@@ -342,7 +341,7 @@ const sortOptions = {
     ['week', 'Most snow (7 days)', r => r.snow_7d_in], ['depth', 'Deepest base', r => r.base_in ?? r.mid_in ?? r.summit_in],
     ['name', 'Name, A to Z', null]],
   forecast: [   // values are blank until the weather has loaded
-    ['past24', 'Most snow, last 24h', r => weather[r.resort]?.past?.h24], ['past48', 'Most snow, last 48h', r => weather[r.resort]?.past?.h48],
+    ['past24', 'Most snow, last 24h', r => weather[r.resort]?.past?.h24], ['past48', 'Most snow, last 48h', r => weather[r.resort]?.past?.h48], ['past5d', 'Most snow, last 5 days', r => weather[r.resort]?.past?.d5],
     ['by7am', 'Most by 7am tomorrow', r => weather[r.resort]?.ahead?.by7am], ['next72', 'Most in next 72h', r => weather[r.resort]?.ahead?.next72],
     ['name', 'Name, A to Z', null]]
 };
@@ -403,7 +402,7 @@ const conditionsSections = shown => {
 };
 // Snow & forecast view: one grid, weather only. Bars share a scale: the biggest day shown, at least 4".
 const forecastSections = shown => {
-  const list = sorted(shown.filter(r => r.status !== 'Closed'));
+  const list = sorted(shown);
   if (!list.length) return '';
   const biggest = Math.max(4, ...list.flatMap(r => {
     const w = weather[r.resort] || {};
